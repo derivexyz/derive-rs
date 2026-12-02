@@ -7,7 +7,7 @@ homepage = "https://github.com/derivexyz/derive-rs"
 description = "Rust SDK for Derive.xyz"
 
 [dependencies]
-alloy = { version = "2.5.0", default-features = false, features = ["signer-local", "providers", "reqwest", "contract"] }
+alloy = { version = "2.7.0", default-features = false, features = ["signer-local", "providers", "reqwest", "contract"] }
 bigdecimal = { version = "0.4.11", features = ["serde"] }
 chrono = { version = "0.4.45", features = ["serde"] }
 reqwest = { version = "0.13.5", features = ["json", "query"] }
@@ -15,11 +15,11 @@ serde = { version = "1.0.229", features = ["derive"] }
 strum = { version = "0.28.0", features = ["derive", "strum_macros"] }
 tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread"] }
 tokio-stream = { version = "0.1.19", features = ["sync"] }
-uuid = { version = "1.29.0", features = ["serde"] }
+uuid = { version = "1.29.3", features = ["serde"] }
 alloy-sol-types = "1.7.3"
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 bon = "3.10.3"
-bytes = "1.12.1"
+bytes = "1.12.2"
 dashmap = "6.2.1"
 futures-util = "0.3.34"
 regress = "0.12.0"
@@ -35,12 +35,12 @@ heck = "0.5.0"
 prettyplease = "0.3.0"
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
-regex = "1.13.1"
+regex = "1.13.2"
 schemars = "1.2"
 serde_json = "1.0.154"
-syn = "3.0.9"
+syn = "3.0.10"
 typify = "0.8.0"
 
 [dev-dependencies]
-regex = "1.13.1"
+regex = "1.13.2"
 tracing-subscriber = "0.3.23"

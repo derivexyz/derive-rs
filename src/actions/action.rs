@@ -108,6 +108,15 @@ impl ActionData {
         })
     }
 
+    /// Replaces the signature expiry set by [`ActionData::new`] with
+    /// `expiry_sec` (Unix seconds) when given; must be called before signing.
+    pub fn with_expiry(mut self, expiry_sec: Option<i64>) -> Result<Self> {
+        if let Some(expiry_sec) = expiry_sec {
+            self.expiry = U256::from(u64::try_from(expiry_sec)?);
+        }
+        Ok(self)
+    }
+
     pub fn action_hash(&self) -> B256 {
         keccak256(self.abi_encode())
     }

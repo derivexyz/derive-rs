@@ -82,7 +82,8 @@ impl<'a> OrdersNamespace<'a> {
             })?,
             &self.ws_client.environment,
             ModuleType::Trade,
-        )?;
+        )?
+        .with_expiry(order_args.signature_expiry_sec)?;
         let params = order_action.populate_order_params(
             &signer,
             order_args.clone(),
@@ -127,7 +128,8 @@ impl<'a> OrdersNamespace<'a> {
             })?,
             &self.ws_client.environment,
             ModuleType::Trade,
-        )?;
+        )?
+        .with_expiry(replace_args.signature_expiry_sec)?;
         let params = order_action.populate_replace_params(
             &signer,
             replace_args.clone(),

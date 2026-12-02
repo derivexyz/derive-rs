@@ -51,6 +51,10 @@ pub struct OrderArgs {
     pub algo_duration_sec: Option<i32>,
     pub algo_num_slices: Option<i32>,
     pub algo_type: Option<AlgoType>,
+    /// Unix seconds at which the order's signature expires. `None` keeps the
+    /// built-in default (now + 3,500 s). Derive refuses an `mmp` order whose
+    /// signature expires more than 900 s ahead (error 11011).
+    pub signature_expiry_sec: Option<i64>,
 }
 
 #[derive(Clone, Debug, Deserialize, Builder)]
@@ -78,6 +82,10 @@ pub struct ReplaceArgs {
     pub algo_duration_sec: Option<i32>,
     pub algo_num_slices: Option<i32>,
     pub algo_type: Option<AlgoType>,
+    /// Unix seconds at which the order's signature expires. `None` keeps the
+    /// built-in default (now + 3,500 s). Derive refuses an `mmp` order whose
+    /// signature expires more than 900 s ahead (error 11011).
+    pub signature_expiry_sec: Option<i64>,
 }
 
 pub fn get_reject_millis(time_in_force: &TimeInForce) -> Result<i64> {
@@ -210,5 +218,60 @@ impl ActionData {
             order_id_to_cancel: args.order_id_to_cancel,
             expected_filled_amount: args.expected_filled_amount,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::actions::ModuleType;
+
+    fn signed(expiry: Option<i64>) -> OrderParams {
+        let signer = PrivateKeySigner::random();
+        let trade = TradeData {
+            asset_address: Address::ZERO,
+            sub_id: U256::ZERO,
+            limit_price: Default::default(),
+            amount: Default::default(),
+            max_fee: U256::ZERO,
+            subaccount_id: U256::from(1),
+            is_bid: true,
+        };
+        let args = OrderArgs::builder()
+            .amount(1)
+            .limit_price(1)
+            .direction(Direction::Buy)
+            .time_in_force(TimeInForce::PostOnly)
+            .order_type(OrderType::Limit)
+            .instrument_name("BTC-PERP".to_string())
+            .maybe_signature_expiry_sec(expiry)
+            .build();
+        ActionData::new(
+            trade,
+            1,
+            signer.address(),
+            &Address::ZERO,
+            &Environment::Testnet,
+            ModuleType::Trade,
+        )
+        .unwrap()
+        .with_expiry(args.signature_expiry_sec)
+        .unwrap()
+        .populate_order_params(&signer, args, &Environment::Testnet, 1.into(), 1.into())
+        .unwrap()
+    }
+
+    #[test]
+    fn signature_expiry_is_the_callers_when_given() {
+        assert_eq!(
+            signed(Some(1_900_000_000)).signature_expiry_sec,
+            1_900_000_000
+        );
+        let default = signed(None).signature_expiry_sec;
+        let now = chrono::Utc::now().timestamp();
+        assert!(
+            (now + 3_490..=now + 3_510).contains(&default),
+            "unchanged default: {default}"
+        );
     }
 }
