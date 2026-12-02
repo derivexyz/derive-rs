@@ -1562,7 +1562,7 @@ dependencies = [
 
 [[package]]
 name = "derive-rs"
-version = "0.1.22"
+version = "0.1.23"
 dependencies = [
  "alloy",
  "alloy-sol-types",
