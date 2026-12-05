@@ -6,6 +6,24 @@ use alloy::{
 use alloy_sol_types::{SolValue, sol};
 use anyhow::Result;
 use chrono::{Duration, Utc};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// The last nonce handed out by [`next_nonce`], process-wide.
+static LAST_NONCE: AtomicU64 = AtomicU64::new(0);
+
+/// The nonce of a new action: `now_ns`, or one more than the last nonce when the clock has not
+/// moved past it. Actions signed in the same clock tick (concurrent orders) would otherwise share
+/// a nonce, and Derive refuses all but the first (11017 "Non unique nonce").
+fn next_nonce(now_ns: u64) -> u64 {
+    let next = |last: u64| now_ns.max(last + 1);
+    // the closure always returns Some, so this is always Ok
+    let last = LAST_NONCE
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+            Some(next(last))
+        })
+        .unwrap_or_else(|last| last);
+    next(last)
+}
 
 pub trait ModuleData {
     fn get_action_data(&self) -> Vec<u8>;
@@ -68,12 +86,13 @@ impl ActionData {
     fn get_nonce_and_expiry() -> Result<(U256, U256)> {
         let now = Utc::now();
 
-        let nonce = now
+        let now_ns = now
             .timestamp_nanos_opt()
             .context("current timestamp cannot be represented in nanoseconds")?;
+        let nonce = next_nonce(u64::try_from(now_ns)?);
         let signature_expiry_sec = (now + Duration::seconds(3_500)).timestamp();
         Ok((
-            U256::from(u64::try_from(nonce)?),
+            U256::from(nonce),
             U256::from(u64::try_from(signature_expiry_sec)?),
         ))
     }
@@ -133,5 +152,35 @@ impl ActionData {
         encoded[34..66].copy_from_slice(action_hash.as_slice());
 
         keccak256(encoded)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn nonces_from_the_same_clock_tick_are_unique_and_increasing() {
+        // eight threads asking at once, all with the same (stalled) clock
+        let handles: Vec<_> = (0..8)
+            .map(|_| std::thread::spawn(|| (0..1_000).map(|_| next_nonce(1)).collect::<Vec<_>>()))
+            .collect();
+        let mut all = HashSet::new();
+        for h in handles {
+            let mine = h.join().unwrap();
+            assert!(
+                mine.windows(2).all(|w| w[0] < w[1]),
+                "increasing per thread"
+            );
+            all.extend(mine);
+        }
+        assert_eq!(all.len(), 8_000, "no nonce handed out twice");
+    }
+
+    #[test]
+    fn a_clock_ahead_of_the_last_nonce_is_used_as_it_is() {
+        let ahead = next_nonce(1) + 1_000_000;
+        assert_eq!(next_nonce(ahead), ahead);
     }
 }
