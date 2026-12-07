@@ -792,22 +792,29 @@ pub fn handle_incoming(
 
     if let Some(channel) = extract_channel(&bytes) {
         for routes in [private_subscriptions, public_subscriptions] {
-            if let Some(route) = routes.get(channel) {
-                match (route.dispatch)(&bytes) {
-                    DispatchResult::Delivered => {}
+            let stale = match routes.get(channel) {
+                None => continue,
+                Some(route) => match (route.dispatch)(&bytes) {
+                    DispatchResult::Delivered => None,
                     DispatchResult::DecodeError => {
                         warn!(
                             "Decode error for channel {channel} as type {}",
                             route.type_name
                         );
+                        None
                     }
-                    DispatchResult::NoReceivers => {
-                        warn!("No receivers for channel {channel}, removing subscription");
-                        routes.remove(channel);
-                    }
-                }
-                return;
+                    DispatchResult::NoReceivers => Some(Arc::clone(&route.dispatch)),
+                },
+            };
+            // The lookup's guard is gone here. Removing takes the shard's write lock, and
+            // waiting for it while that guard is alive never returns.
+            if let Some(stale) = stale {
+                warn!("No receivers for channel {channel}, removing subscription");
+                // Only the route that was tried: a new subscription to the channel may have
+                // replaced it since.
+                routes.remove_if(channel, |_, route| Arc::ptr_eq(&route.dispatch, &stale));
             }
+            return;
         }
         warn!("No subscription handler for channel: {channel}");
         return;
