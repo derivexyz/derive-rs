@@ -23,6 +23,9 @@ impl<'a> SystemNamespace<'a> {
         let params_json = serde_json::to_value(&params)?;
         self.ws_client.send_rpc("public/get_live_incidents", params_json).await
     }
+    pub async fn get_region_status(&self) -> Result<RegionStatusResponse, ClientError> {
+        self.ws_client.send_rpc("public/get_region_status", serde_json::json!({})).await
+    }
     pub async fn get_time(&self) -> Result<i64, ClientError> {
         self.ws_client.send_rpc("public/get_time", serde_json::json!({})).await
     }
