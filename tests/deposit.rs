@@ -3,10 +3,15 @@ use std::{collections::HashMap, str::FromStr};
 use alloy::primitives::Address;
 use bigdecimal::BigDecimal;
 use derive_rs::actions::{DepositArgs, DepositTypes, DirectDepositType, SupportDepositAssets};
+use serial_test::serial;
 
 mod common;
 
+// Both deposit tests sign from the same wallet with a fresh provider each, so run concurrently
+// they fetch the same account nonce and send byte-identical approvals; the node rejects the
+// second as "already known".
 #[tokio::test]
+#[serial(onchain)]
 async fn test_deposit_to_new_subaccount() {
     let ws_client = common::get_test_ws_client().await;
     ws_client.login().await.expect("Failed to login");
@@ -59,6 +64,7 @@ async fn test_deposit_to_new_subaccount() {
 }
 
 #[tokio::test]
+#[serial(onchain)]
 async fn test_deposit_to_existing_subaccount() {
     let ws_client = common::get_test_ws_client().await;
     ws_client.login().await.expect("Failed to login");
