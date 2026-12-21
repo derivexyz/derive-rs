@@ -19,7 +19,7 @@ use crate::{
         AlgoType, CreateOrderRequest as OrderParams, Direction, Instrument, OrderType,
         ReplaceOrderRequest as ReplaceParams, TimeInForce, TriggerPriceType, TriggerType,
     },
-    types::Environment,
+    types::{ClientError, Environment},
 };
 
 use bon::Builder;
@@ -96,6 +96,51 @@ pub fn get_reject_millis(time_in_force: &TimeInForce) -> Result<i64> {
         _ => reject_millis + taker_speedbump,
     };
     Ok(reject_millis)
+}
+
+pub const MAX_BATCH_ITEMS: usize = 1000;
+
+/// `private/batch_order` takes 1 to [`MAX_BATCH_ITEMS`] orders and cancels in total; the server
+/// refuses anything outside that range, so refuse it before signing.
+pub fn validate_batch_len(len: usize) -> Result<(), ClientError> {
+    if (1..=MAX_BATCH_ITEMS).contains(&len) {
+        Ok(())
+    } else {
+        Err(ClientError::InvalidOrder(format!(
+            "a batch holds 1 to {MAX_BATCH_ITEMS} items, got {len}"
+        )))
+    }
+}
+
+/// The per-order rules of `private/batch_order`. Errors name the order as `index=<n>`, as the
+/// server does, so a local and a remote rejection read the same.
+pub fn validate_batch_order(index: usize, args: &ReplaceArgs) -> Result<(), ClientError> {
+    let problem = if args.time_in_force != TimeInForce::PostOnly {
+        Some("time_in_force must be post_only")
+    } else if args.order_type != OrderType::Limit {
+        Some("order_type must be limit")
+    } else if args.reduce_only == Some(true) {
+        Some("reduce_only is not allowed")
+    } else if args.trigger_price.is_some()
+        || args.trigger_price_type.is_some()
+        || args.trigger_type.is_some()
+    {
+        Some("trigger fields are not allowed")
+    } else if args.algo_type.is_some()
+        || args.algo_duration_sec.is_some()
+        || args.algo_num_slices.is_some()
+    {
+        Some("algo fields are not allowed")
+    } else {
+        None
+    };
+    match problem {
+        Some(problem) => Err(ClientError::InvalidOrder(format!(
+            "batch order index={index} ({}): {problem}",
+            args.instrument_name
+        ))),
+        None => Ok(()),
+    }
 }
 
 sol! {
