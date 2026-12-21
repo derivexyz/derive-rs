@@ -45,7 +45,7 @@ async fn create_priced_legs(
 }
 
 #[tokio::test]
-async fn test_ws_client_login() {
+async fn test_rfq_e2e() {
     let ws_client = common::get_test_ws_client().await;
     ws_client.login().await.expect("Login should succeed.");
     let subaccount_id = ws_client
