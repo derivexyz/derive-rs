@@ -5542,6 +5542,17 @@ impl PrivateLiquidateResponse {
         Default::default()
     }
 }
+///`PrivateRegisterSessionKeyPinResponse`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct PrivateRegisterSessionKeyPinResponse {
+    ///AES-256-GCM key for the session key's ciphertext, hex.
+    pub enc_key: ::std::string::String,
+}
+impl PrivateRegisterSessionKeyPinResponse {
+    pub fn builder() -> builder::PrivateRegisterSessionKeyPinResponse {
+        Default::default()
+    }
+}
 ///`PrivateSessionKeysResponse`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct PrivateSessionKeysResponse {
@@ -6036,6 +6047,19 @@ impl PublicTradesResult {
         Default::default()
     }
 }
+///`PublicUnlockSessionKeyPinResponse`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct PublicUnlockSessionKeyPinResponse {
+    ///AES-256-GCM key for the session key's ciphertext, hex.
+    pub enc_key: ::std::string::String,
+    ///Wrong PINs entered on this device since its last successful unlock. 0 when none.
+    pub wrong_attempts_since_last_unlock: u32,
+}
+impl PublicUnlockSessionKeyPinResponse {
+    pub fn builder() -> builder::PublicUnlockSessionKeyPinResponse {
+        Default::default()
+    }
+}
 ///A vault action at the aggregate, vault level. Per-holder position details (entry/exit price, before/after balances) are omitted — those are available on the private endpoints. Monetary fields (share price, NAV, high-water marks) are decimal strings.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct PublicVaultActionResponse {
@@ -6493,6 +6517,24 @@ pub struct RegisterDepositAddressResult {
 }
 impl RegisterDepositAddressResult {
     pub fn builder() -> builder::RegisterDepositAddressResult {
+        Default::default()
+    }
+}
+///`RegisterSessionKeyPinRequest`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RegisterSessionKeyPinRequest {
+    ///4 to 64 characters.
+    pub pin: ::std::string::String,
+    ///EIP-191 signature by the session key over the 32 bytes `keccak256(abi.encodePacked("derive-pin-register-v1", wallet, session_key, keccak256(unlock_token), uint256 timestamp))`. The PIN is not signed.
+    pub signature: ::std::string::String,
+    ///Unix time in milliseconds of `signature`. Within 2 minutes of server time, and later than the last register with this unlock token.
+    pub timestamp: u64,
+    ///32 random bytes, hex, stored with the encrypted session key. One per device.
+    pub unlock_token: ::std::string::String,
+    pub wallet: ::std::string::String,
+}
+impl RegisterSessionKeyPinRequest {
+    pub fn builder() -> builder::RegisterSessionKeyPinRequest {
         Default::default()
     }
 }
@@ -8712,6 +8754,20 @@ pub struct UniverseManagers {
 }
 impl UniverseManagers {
     pub fn builder() -> builder::UniverseManagers {
+        Default::default()
+    }
+}
+///`UnlockSessionKeyPinRequest`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct UnlockSessionKeyPinRequest {
+    pub pin: ::std::string::String,
+    pub session_key_address: ::std::string::String,
+    ///The unlock token sent at registration.
+    pub unlock_token: ::std::string::String,
+    pub wallet: ::std::string::String,
+}
+impl UnlockSessionKeyPinRequest {
+    pub fn builder() -> builder::UnlockSessionKeyPinRequest {
         Default::default()
     }
 }
@@ -32939,6 +32995,46 @@ pub mod builder {
         }
     }
     #[derive(Clone, Debug)]
+    pub struct PrivateRegisterSessionKeyPinResponse {
+        enc_key: ::std::result::Result<::std::string::String, ::std::string::String>,
+    }
+    impl ::std::default::Default for PrivateRegisterSessionKeyPinResponse {
+        fn default() -> Self {
+            Self {
+                enc_key: Err("no value supplied for enc_key".to_string()),
+            }
+        }
+    }
+    impl PrivateRegisterSessionKeyPinResponse {
+        pub fn enc_key<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.enc_key = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for enc_key: {e}")
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<PrivateRegisterSessionKeyPinResponse>
+    for super::PrivateRegisterSessionKeyPinResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: PrivateRegisterSessionKeyPinResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self { enc_key: value.enc_key? })
+        }
+    }
+    impl ::std::convert::From<super::PrivateRegisterSessionKeyPinResponse>
+    for PrivateRegisterSessionKeyPinResponse {
+        fn from(value: super::PrivateRegisterSessionKeyPinResponse) -> Self {
+            Self { enc_key: Ok(value.enc_key) }
+        }
+    }
+    #[derive(Clone, Debug)]
     pub struct PrivateSessionKeysResponse {
         public_session_keys: ::std::result::Result<
             ::std::vec::Vec<super::SessionKey>,
@@ -36532,6 +36628,75 @@ pub mod builder {
         }
     }
     #[derive(Clone, Debug)]
+    pub struct PublicUnlockSessionKeyPinResponse {
+        enc_key: ::std::result::Result<::std::string::String, ::std::string::String>,
+        wrong_attempts_since_last_unlock: ::std::result::Result<
+            u32,
+            ::std::string::String,
+        >,
+    }
+    impl ::std::default::Default for PublicUnlockSessionKeyPinResponse {
+        fn default() -> Self {
+            Self {
+                enc_key: Err("no value supplied for enc_key".to_string()),
+                wrong_attempts_since_last_unlock: Err(
+                    "no value supplied for wrong_attempts_since_last_unlock".to_string(),
+                ),
+            }
+        }
+    }
+    impl PublicUnlockSessionKeyPinResponse {
+        pub fn enc_key<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.enc_key = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for enc_key: {e}")
+                });
+            self
+        }
+        pub fn wrong_attempts_since_last_unlock<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u32>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wrong_attempts_since_last_unlock = value
+                .try_into()
+                .map_err(|e| {
+                    format!(
+                        "error converting supplied value for wrong_attempts_since_last_unlock: {e}"
+                    )
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<PublicUnlockSessionKeyPinResponse>
+    for super::PublicUnlockSessionKeyPinResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: PublicUnlockSessionKeyPinResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                enc_key: value.enc_key?,
+                wrong_attempts_since_last_unlock: value.wrong_attempts_since_last_unlock?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::PublicUnlockSessionKeyPinResponse>
+    for PublicUnlockSessionKeyPinResponse {
+        fn from(value: super::PublicUnlockSessionKeyPinResponse) -> Self {
+            Self {
+                enc_key: Ok(value.enc_key),
+                wrong_attempts_since_last_unlock: Ok(
+                    value.wrong_attempts_since_last_unlock,
+                ),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
     pub struct PublicVaultActionResponse {
         curator_shares_minted: ::std::result::Result<
             ::bigdecimal::BigDecimal,
@@ -39716,6 +39881,113 @@ pub mod builder {
                 deposit_address: Ok(value.deposit_address),
                 manager_id: Ok(value.manager_id),
                 subaccount_id: Ok(value.subaccount_id),
+                wallet: Ok(value.wallet),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct RegisterSessionKeyPinRequest {
+        pin: ::std::result::Result<::std::string::String, ::std::string::String>,
+        signature: ::std::result::Result<::std::string::String, ::std::string::String>,
+        timestamp: ::std::result::Result<u64, ::std::string::String>,
+        unlock_token: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        wallet: ::std::result::Result<::std::string::String, ::std::string::String>,
+    }
+    impl ::std::default::Default for RegisterSessionKeyPinRequest {
+        fn default() -> Self {
+            Self {
+                pin: Err("no value supplied for pin".to_string()),
+                signature: Err("no value supplied for signature".to_string()),
+                timestamp: Err("no value supplied for timestamp".to_string()),
+                unlock_token: Err("no value supplied for unlock_token".to_string()),
+                wallet: Err("no value supplied for wallet".to_string()),
+            }
+        }
+    }
+    impl RegisterSessionKeyPinRequest {
+        pub fn pin<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.pin = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for pin: {e}"));
+            self
+        }
+        pub fn signature<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.signature = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for signature: {e}")
+                });
+            self
+        }
+        pub fn timestamp<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.timestamp = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for timestamp: {e}")
+                });
+            self
+        }
+        pub fn unlock_token<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.unlock_token = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for unlock_token: {e}")
+                });
+            self
+        }
+        pub fn wallet<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wallet = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for wallet: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<RegisterSessionKeyPinRequest>
+    for super::RegisterSessionKeyPinRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: RegisterSessionKeyPinRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                pin: value.pin?,
+                signature: value.signature?,
+                timestamp: value.timestamp?,
+                unlock_token: value.unlock_token?,
+                wallet: value.wallet?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::RegisterSessionKeyPinRequest>
+    for RegisterSessionKeyPinRequest {
+        fn from(value: super::RegisterSessionKeyPinRequest) -> Self {
+            Self {
+                pin: Ok(value.pin),
+                signature: Ok(value.signature),
+                timestamp: Ok(value.timestamp),
+                unlock_token: Ok(value.unlock_token),
                 wallet: Ok(value.wallet),
             }
         }
@@ -51035,6 +51307,104 @@ pub mod builder {
                 risk_universe_id: Ok(value.risk_universe_id),
                 risk_universe_name: Ok(value.risk_universe_name),
                 sm: Ok(value.sm),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct UnlockSessionKeyPinRequest {
+        pin: ::std::result::Result<::std::string::String, ::std::string::String>,
+        session_key_address: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        unlock_token: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        wallet: ::std::result::Result<::std::string::String, ::std::string::String>,
+    }
+    impl ::std::default::Default for UnlockSessionKeyPinRequest {
+        fn default() -> Self {
+            Self {
+                pin: Err("no value supplied for pin".to_string()),
+                session_key_address: Err(
+                    "no value supplied for session_key_address".to_string(),
+                ),
+                unlock_token: Err("no value supplied for unlock_token".to_string()),
+                wallet: Err("no value supplied for wallet".to_string()),
+            }
+        }
+    }
+    impl UnlockSessionKeyPinRequest {
+        pub fn pin<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.pin = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for pin: {e}"));
+            self
+        }
+        pub fn session_key_address<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.session_key_address = value
+                .try_into()
+                .map_err(|e| {
+                    format!(
+                        "error converting supplied value for session_key_address: {e}"
+                    )
+                });
+            self
+        }
+        pub fn unlock_token<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.unlock_token = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for unlock_token: {e}")
+                });
+            self
+        }
+        pub fn wallet<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wallet = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for wallet: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<UnlockSessionKeyPinRequest>
+    for super::UnlockSessionKeyPinRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: UnlockSessionKeyPinRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                pin: value.pin?,
+                session_key_address: value.session_key_address?,
+                unlock_token: value.unlock_token?,
+                wallet: value.wallet?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::UnlockSessionKeyPinRequest>
+    for UnlockSessionKeyPinRequest {
+        fn from(value: super::UnlockSessionKeyPinRequest) -> Self {
+            Self {
+                pin: Ok(value.pin),
+                session_key_address: Ok(value.session_key_address),
+                unlock_token: Ok(value.unlock_token),
+                wallet: Ok(value.wallet),
             }
         }
     }

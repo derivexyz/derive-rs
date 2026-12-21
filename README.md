@@ -114,6 +114,110 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ```
 
+### Batch orders
+
+`client.orders().batch()` signs and sends up to 1000 post-only limit orders in one `private/batch_order` request. An order that sets `order_id_to_cancel` or `nonce_to_cancel` replaces that order, so a whole quote ladder can be moved in a single round trip. `client.orders().batch_cancel()` cancels many orders the same way. The batch is checked locally before signing, and a batch that breaks the endpoint's rules returns `ClientError::InvalidOrder` naming the order's index. Every order and cancel comes back with its own status: an `Ok` batch can still contain rejected orders.
+
+```rust
+// examples/batch_order.rs
+use bigdecimal::{BigDecimal, FromPrimitive};
+use derive_rs::{
+    WsClient,
+    actions::ReplaceArgs,
+    models::{
+        BatchCancelRequest, Direction, GetInstrumentRequest, GetTickerRequest, OrderType,
+        TimeInForce,
+    },
+};
+
+const INSTRUMENT: &str = "ETH-PERP";
+
+fn bid(amount: &BigDecimal, price: BigDecimal) -> ReplaceArgs {
+    ReplaceArgs::builder()
+        .instrument_name(INSTRUMENT.to_string())
+        .amount(amount.clone())
+        .limit_price(price)
+        .direction(Direction::Buy)
+        .order_type(OrderType::Limit)
+        .time_in_force(TimeInForce::PostOnly)
+        .build()
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = WsClient::from_env().await?;
+    client.login().await?;
+
+    let index_price = client
+        .rpc()
+        .market_data()
+        .get_ticker(
+            GetTickerRequest::builder()
+                .instrument_name(INSTRUMENT.to_string())
+                .try_into()?,
+        )
+        .await?
+        .i;
+    let amount = client
+        .rpc()
+        .market_data()
+        .get_instrument(
+            GetInstrumentRequest::builder()
+                .instrument_name(INSTRUMENT.to_string())
+                .try_into()?,
+        )
+        .await?
+        .minimum_amount;
+    let below_index = |fraction: f64| -> Result<BigDecimal, Box<dyn std::error::Error>> {
+        let fraction = BigDecimal::from_f64(fraction).ok_or("bad fraction")?;
+        Ok(&index_price * fraction)
+    };
+
+    // Batch orders must be post-only limit orders. Every result carries its own status:
+    // an `Ok` batch can still hold rejected orders.
+    let placed = client
+        .orders()
+        .batch(vec![
+            bid(&amount, below_index(0.95)?),
+            bid(&amount, below_index(0.90)?),
+        ])
+        .await?;
+    for order in &placed.orders {
+        println!("placed {:?}: {:?}", order.order_id, order.status);
+    }
+
+    // An order with `order_id_to_cancel` replaces that order within the batch.
+    let first = placed.orders[0]
+        .order_id
+        .ok_or("first order was not placed")?;
+    let mut requote = bid(&amount, below_index(0.94)?);
+    requote.order_id_to_cancel = Some(first);
+    let replaced = client.orders().batch(vec![requote]).await?;
+    let new_first = replaced.orders[0]
+        .order_id
+        .ok_or("replacement was not placed")?;
+    println!("replaced {first} with {new_first}");
+
+    let mut cancels = vec![BatchCancelRequest {
+        instrument_name: INSTRUMENT.to_string(),
+        order_id: new_first,
+    }];
+    if let Some(second) = placed.orders[1].order_id {
+        cancels.push(BatchCancelRequest {
+            instrument_name: INSTRUMENT.to_string(),
+            order_id: second,
+        });
+    }
+    let cancelled = client.orders().batch_cancel(cancels).await?;
+    for cancel in &cancelled.cancels {
+        println!("cancelled {}: {:?}", cancel.order_id, cancel.status);
+    }
+
+    Ok(())
+}
+
+```
+
 ### Streaming market data
 
 ```rust
@@ -179,6 +283,8 @@ The SDK groups functionality by signing domain rather than exposing a single fla
 // Orders
 client.orders().place(order_args).await?;
 client.orders().replace(replace_args).await?;
+client.orders().batch(vec![replace_args]).await?;
+client.orders().batch_cancel(cancels).await?;
 
 // RFQs
 client.rfqs().send_rfq(rfq_request).await?;
@@ -212,7 +318,7 @@ The RPC client is accessible via `client.rpc()` and is grouped by namespace.
 |---|---|
 | Market data | Instruments, order books, trades, tickers |
 | Streaming | Public and private WebSocket subscriptions |
-| Orders | Place, replace, cancel, post-only and reduce-only orders |
+| Orders | Place, replace, cancel, post-only and reduce-only orders; batch place, replace and cancel |
 | RFQ | Create RFQs, submit quotes, execute quotes |
 | Accounts | Subaccounts, positions, collateral and balances |
 | Authentication | Wallet authentication and session keys |
@@ -231,6 +337,7 @@ The repository contains runnable examples and integration tests covering common 
 | [`ws_stream_tickers`](examples/ws_stream_tickers.rs) | Stream ticker updates for multiple instruments |
 | [`ws_rfq_subscriber`](examples/ws_rfq_subscriber.rs) | Subscribe to RFQ updates |
 | [`order_lifecycle`](tests/order_lifecycle.rs) | Create, replace, and cancel orders |
+| [`batch_order`](examples/batch_order.rs) | Place, replace, and cancel orders in batches |
 | [`rfq`](tests/rfq.rs) | End-to-end RFQ workflow |
 
 Run an example with:
@@ -257,6 +364,7 @@ cargo run --example ws_stream_tickers
 <summary><strong>Trading RPC</strong></summary>
 
 - `order`
+- `batch_order`
 - `replace_order`
 - `cancel_order`
 - `cancel_all_orders`
