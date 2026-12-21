@@ -13,6 +13,13 @@ impl<'a> SessionKeysNamespace<'a> {
         let params_json = serde_json::to_value(&params)?;
         self.ws_client.send_rpc("private/edit_session_key", params_json).await
     }
+    pub async fn register_session_key_pin(
+        &self,
+        params: RegisterSessionKeyPinRequest,
+    ) -> Result<PrivateRegisterSessionKeyPinResponse, ClientError> {
+        let params_json = serde_json::to_value(&params)?;
+        self.ws_client.send_rpc("private/register_session_key_pin", params_json).await
+    }
     pub async fn session_keys(
         &self,
         params: SessionKeysRequest,
@@ -40,5 +47,12 @@ impl<'a> SessionKeysNamespace<'a> {
     ) -> Result<PublicGetWalletsFromSessionKeyResponse, ClientError> {
         let params_json = serde_json::to_value(&params)?;
         self.ws_client.send_rpc("public/get_wallets_from_session_key", params_json).await
+    }
+    pub async fn unlock_session_key_pin(
+        &self,
+        params: UnlockSessionKeyPinRequest,
+    ) -> Result<PublicUnlockSessionKeyPinResponse, ClientError> {
+        let params_json = serde_json::to_value(&params)?;
+        self.ws_client.send_rpc("public/unlock_session_key_pin", params_json).await
     }
 }

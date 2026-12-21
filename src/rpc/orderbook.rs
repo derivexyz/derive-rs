@@ -6,6 +6,13 @@ impl<'a> OrderbookNamespace<'a> {
     pub fn new(ws_client: &'a WsClient) -> Self {
         Self { ws_client }
     }
+    pub async fn batch_order(
+        &self,
+        params: BatchOrderRequest,
+    ) -> Result<BatchOrderResponse, ClientError> {
+        let params_json = serde_json::to_value(&params)?;
+        self.ws_client.send_rpc("private/batch_order", params_json).await
+    }
     pub async fn cancel(
         &self,
         params: CancelOrderRequest,

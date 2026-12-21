@@ -717,6 +717,204 @@ impl ::std::convert::TryFrom<::std::string::String> for BalanceUpdateType {
         value.parse()
     }
 }
+///An open order of the batch subaccount to cancel.
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchCancelRequest {
+    pub instrument_name: ::std::string::String,
+    ///UUID v4 string
+    pub order_id: ::uuid::Uuid,
+}
+impl BatchCancelRequest {
+    pub fn builder() -> builder::BatchCancelRequest {
+        Default::default()
+    }
+}
+///`BatchCancelResult`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchCancelResult {
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<RpcError>,
+    ///UUID v4 string
+    pub order_id: ::uuid::Uuid,
+    pub status: BatchCancelStatus,
+}
+impl BatchCancelResult {
+    pub fn builder() -> builder::BatchCancelResult {
+        Default::default()
+    }
+}
+///`BatchCancelStatus`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum BatchCancelStatus {
+    #[serde(rename = "cancelled")]
+    Cancelled,
+    ///The order was not cancelled; `error` gives the reason.
+    #[serde(rename = "rejected")]
+    Rejected,
+    ///The cancel had no result yet when the response was sent.
+    #[serde(rename = "pending")]
+    Pending,
+}
+impl ::std::fmt::Display for BatchCancelStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Cancelled => f.write_str("cancelled"),
+            Self::Rejected => f.write_str("rejected"),
+            Self::Pending => f.write_str("pending"),
+        }
+    }
+}
+impl ::std::str::FromStr for BatchCancelStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "cancelled" => Ok(Self::Cancelled),
+            "rejected" => Ok(Self::Rejected),
+            "pending" => Ok(Self::Pending),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for BatchCancelStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for BatchCancelStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`private/batch_order` params.
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchOrderRequest {
+    ///Open orders to cancel. `orders` and `cancels` hold 1 to 1000 items in total.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub cancels: ::std::vec::Vec<BatchCancelRequest>,
+    ///Post-only limit orders, all with the same signer. An order with `order_id_to_cancel` or `nonce_to_cancel` replaces that order.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub orders: ::std::vec::Vec<ReplaceOrderRequest>,
+    pub subaccount_id: i64,
+}
+impl BatchOrderRequest {
+    pub fn builder() -> builder::BatchOrderRequest {
+        Default::default()
+    }
+}
+///`BatchOrderResponse`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchOrderResponse {
+    pub cancels: ::std::vec::Vec<BatchCancelResult>,
+    pub orders: ::std::vec::Vec<BatchOrderResult>,
+}
+impl BatchOrderResponse {
+    pub fn builder() -> builder::BatchOrderResponse {
+        Default::default()
+    }
+}
+///`BatchOrderResult`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchOrderResult {
+    ///Optional UUID v4 string
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub cancelled_order_id: ::std::option::Option<::uuid::Uuid>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<RpcError>,
+    ///Final limit price of the order; a post-only order sent with `reject_post_only: false` can rest at a price other than the signed one.
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub limit_price: ::std::option::Option<::bigdecimal::BigDecimal>,
+    pub nonce: ::std::string::String,
+    ///Optional UUID v4 string
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub order_id: ::std::option::Option<::uuid::Uuid>,
+    pub status: BatchOrderStatus,
+}
+impl BatchOrderResult {
+    pub fn builder() -> builder::BatchOrderResult {
+        Default::default()
+    }
+}
+///`BatchOrderStatus`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum BatchOrderStatus {
+    ///The order rests on the book.
+    #[serde(rename = "open")]
+    Open,
+    ///The order was not placed; `error` gives the reason.
+    #[serde(rename = "rejected")]
+    Rejected,
+    ///The order had no result yet when the response was sent.
+    #[serde(rename = "pending")]
+    Pending,
+}
+impl ::std::fmt::Display for BatchOrderStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Open => f.write_str("open"),
+            Self::Rejected => f.write_str("rejected"),
+            Self::Pending => f.write_str("pending"),
+        }
+    }
+}
+impl ::std::str::FromStr for BatchOrderStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "open" => Ok(Self::Open),
+            "rejected" => Ok(Self::Rejected),
+            "pending" => Ok(Self::Pending),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for BatchOrderStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for BatchOrderStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///Batch lifecycle status — the single source of lifecycle truth for every operation in the batch (individual ops carry no status of their own). Each stage has a healthy variant and a corresponding `...Error` variant meaning that stage failed. Serialized as the variant name (string) in API responses.
 #[derive(
     ::serde::Deserialize,
@@ -5344,6 +5542,17 @@ impl PrivateLiquidateResponse {
         Default::default()
     }
 }
+///`PrivateRegisterSessionKeyPinResponse`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct PrivateRegisterSessionKeyPinResponse {
+    ///AES-256-GCM key for the session key's ciphertext, hex.
+    pub enc_key: ::std::string::String,
+}
+impl PrivateRegisterSessionKeyPinResponse {
+    pub fn builder() -> builder::PrivateRegisterSessionKeyPinResponse {
+        Default::default()
+    }
+}
 ///`PrivateSessionKeysResponse`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct PrivateSessionKeysResponse {
@@ -5838,6 +6047,19 @@ impl PublicTradesResult {
         Default::default()
     }
 }
+///`PublicUnlockSessionKeyPinResponse`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct PublicUnlockSessionKeyPinResponse {
+    ///AES-256-GCM key for the session key's ciphertext, hex.
+    pub enc_key: ::std::string::String,
+    ///Wrong PINs entered on this device since its last successful unlock. 0 when none.
+    pub wrong_attempts_since_last_unlock: u32,
+}
+impl PublicUnlockSessionKeyPinResponse {
+    pub fn builder() -> builder::PublicUnlockSessionKeyPinResponse {
+        Default::default()
+    }
+}
 ///A vault action at the aggregate, vault level. Per-holder position details (entry/exit price, before/after balances) are omitted — those are available on the private endpoints. Monetary fields (share price, NAV, high-water marks) are decimal strings.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct PublicVaultActionResponse {
@@ -6165,6 +6387,75 @@ impl Referrer {
         Default::default()
     }
 }
+///`RegionStatus`
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum RegionStatus {
+    #[serde(rename = "ok")]
+    Ok,
+    #[serde(rename = "geoblocked")]
+    Geoblocked,
+}
+impl ::std::fmt::Display for RegionStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Ok => f.write_str("ok"),
+            Self::Geoblocked => f.write_str("geoblocked"),
+        }
+    }
+}
+impl ::std::str::FromStr for RegionStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "ok" => Ok(Self::Ok),
+            "geoblocked" => Ok(Self::Geoblocked),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for RegionStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RegionStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`RegionStatusResponse`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RegionStatusResponse {
+    ///Two-letter country code of the caller's IP.
+    pub country: ::std::string::String,
+    ///Caller's IP address, as the exchange sees it.
+    pub ip: ::std::string::String,
+    pub status: RegionStatus,
+}
+impl RegionStatusResponse {
+    pub fn builder() -> builder::RegionStatusResponse {
+        Default::default()
+    }
+}
 ///What the client sent and was quoted.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct RegisterBridgeDepositParams {
@@ -6226,6 +6517,24 @@ pub struct RegisterDepositAddressResult {
 }
 impl RegisterDepositAddressResult {
     pub fn builder() -> builder::RegisterDepositAddressResult {
+        Default::default()
+    }
+}
+///`RegisterSessionKeyPinRequest`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RegisterSessionKeyPinRequest {
+    ///4 to 64 characters.
+    pub pin: ::std::string::String,
+    ///EIP-191 signature by the session key over the 32 bytes `keccak256(abi.encodePacked("derive-pin-register-v1", wallet, session_key, keccak256(unlock_token), uint256 timestamp))`. The PIN is not signed.
+    pub signature: ::std::string::String,
+    ///Unix time in milliseconds of `signature`. Within 2 minutes of server time, and later than the last register with this unlock token.
+    pub timestamp: u64,
+    ///32 random bytes, hex, stored with the encrypted session key. One per device.
+    pub unlock_token: ::std::string::String,
+    pub wallet: ::std::string::String,
+}
+impl RegisterSessionKeyPinRequest {
+    pub fn builder() -> builder::RegisterSessionKeyPinRequest {
         Default::default()
     }
 }
@@ -8448,6 +8757,20 @@ impl UniverseManagers {
         Default::default()
     }
 }
+///`UnlockSessionKeyPinRequest`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct UnlockSessionKeyPinRequest {
+    pub pin: ::std::string::String,
+    pub session_key_address: ::std::string::String,
+    ///The unlock token sent at registration.
+    pub unlock_token: ::std::string::String,
+    pub wallet: ::std::string::String,
+}
+impl UnlockSessionKeyPinRequest {
+    pub fn builder() -> builder::UnlockSessionKeyPinRequest {
+        Default::default()
+    }
+}
 /**Params for `unsubscribe`. `channels` is optional.
 
 When omitted (or null) the connection unsubscribes from all channels.*/
@@ -9053,7 +9376,7 @@ pub struct WithdrawalForward {
     ///The latest Ethereum `processWithdrawal` (or owner `recover`) tx that carried it.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub forward_tx: ::std::option::Option<::std::string::String>,
-    ///`no_route`, `route_unavailable`, `external_only` or `dust`; set only when `held`.
+    ///`no_route`, `route_unavailable` or `dust`; set only when `held`.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub hold_reason: ::std::option::Option<::std::string::String>,
     ///LayerZero guid or CCIP message id.
@@ -10881,6 +11204,414 @@ pub mod builder {
                 new_balance: Ok(value.new_balance),
                 previous_balance: Ok(value.previous_balance),
                 update_type: Ok(value.update_type),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct BatchCancelRequest {
+        instrument_name: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        order_id: ::std::result::Result<::uuid::Uuid, ::std::string::String>,
+    }
+    impl ::std::default::Default for BatchCancelRequest {
+        fn default() -> Self {
+            Self {
+                instrument_name: Err(
+                    "no value supplied for instrument_name".to_string(),
+                ),
+                order_id: Err("no value supplied for order_id".to_string()),
+            }
+        }
+    }
+    impl BatchCancelRequest {
+        pub fn instrument_name<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.instrument_name = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for instrument_name: {e}")
+                });
+            self
+        }
+        pub fn order_id<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::uuid::Uuid>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.order_id = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for order_id: {e}")
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<BatchCancelRequest> for super::BatchCancelRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: BatchCancelRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                instrument_name: value.instrument_name?,
+                order_id: value.order_id?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::BatchCancelRequest> for BatchCancelRequest {
+        fn from(value: super::BatchCancelRequest) -> Self {
+            Self {
+                instrument_name: Ok(value.instrument_name),
+                order_id: Ok(value.order_id),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct BatchCancelResult {
+        error: ::std::result::Result<
+            ::std::option::Option<super::RpcError>,
+            ::std::string::String,
+        >,
+        order_id: ::std::result::Result<::uuid::Uuid, ::std::string::String>,
+        status: ::std::result::Result<super::BatchCancelStatus, ::std::string::String>,
+    }
+    impl ::std::default::Default for BatchCancelResult {
+        fn default() -> Self {
+            Self {
+                error: Ok(Default::default()),
+                order_id: Err("no value supplied for order_id".to_string()),
+                status: Err("no value supplied for status".to_string()),
+            }
+        }
+    }
+    impl BatchCancelResult {
+        pub fn error<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::option::Option<super::RpcError>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.error = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for error: {e}"));
+            self
+        }
+        pub fn order_id<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::uuid::Uuid>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.order_id = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for order_id: {e}")
+                });
+            self
+        }
+        pub fn status<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<super::BatchCancelStatus>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.status = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for status: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<BatchCancelResult> for super::BatchCancelResult {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: BatchCancelResult,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                error: value.error?,
+                order_id: value.order_id?,
+                status: value.status?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::BatchCancelResult> for BatchCancelResult {
+        fn from(value: super::BatchCancelResult) -> Self {
+            Self {
+                error: Ok(value.error),
+                order_id: Ok(value.order_id),
+                status: Ok(value.status),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct BatchOrderRequest {
+        cancels: ::std::result::Result<
+            ::std::vec::Vec<super::BatchCancelRequest>,
+            ::std::string::String,
+        >,
+        orders: ::std::result::Result<
+            ::std::vec::Vec<super::ReplaceOrderRequest>,
+            ::std::string::String,
+        >,
+        subaccount_id: ::std::result::Result<i64, ::std::string::String>,
+    }
+    impl ::std::default::Default for BatchOrderRequest {
+        fn default() -> Self {
+            Self {
+                cancels: Ok(Default::default()),
+                orders: Ok(Default::default()),
+                subaccount_id: Err("no value supplied for subaccount_id".to_string()),
+            }
+        }
+    }
+    impl BatchOrderRequest {
+        pub fn cancels<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::vec::Vec<super::BatchCancelRequest>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.cancels = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for cancels: {e}")
+                });
+            self
+        }
+        pub fn orders<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::vec::Vec<super::ReplaceOrderRequest>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.orders = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for orders: {e}"));
+            self
+        }
+        pub fn subaccount_id<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<i64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.subaccount_id = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for subaccount_id: {e}")
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<BatchOrderRequest> for super::BatchOrderRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: BatchOrderRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                cancels: value.cancels?,
+                orders: value.orders?,
+                subaccount_id: value.subaccount_id?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::BatchOrderRequest> for BatchOrderRequest {
+        fn from(value: super::BatchOrderRequest) -> Self {
+            Self {
+                cancels: Ok(value.cancels),
+                orders: Ok(value.orders),
+                subaccount_id: Ok(value.subaccount_id),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct BatchOrderResponse {
+        cancels: ::std::result::Result<
+            ::std::vec::Vec<super::BatchCancelResult>,
+            ::std::string::String,
+        >,
+        orders: ::std::result::Result<
+            ::std::vec::Vec<super::BatchOrderResult>,
+            ::std::string::String,
+        >,
+    }
+    impl ::std::default::Default for BatchOrderResponse {
+        fn default() -> Self {
+            Self {
+                cancels: Err("no value supplied for cancels".to_string()),
+                orders: Err("no value supplied for orders".to_string()),
+            }
+        }
+    }
+    impl BatchOrderResponse {
+        pub fn cancels<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::vec::Vec<super::BatchCancelResult>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.cancels = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for cancels: {e}")
+                });
+            self
+        }
+        pub fn orders<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::vec::Vec<super::BatchOrderResult>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.orders = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for orders: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<BatchOrderResponse> for super::BatchOrderResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: BatchOrderResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                cancels: value.cancels?,
+                orders: value.orders?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::BatchOrderResponse> for BatchOrderResponse {
+        fn from(value: super::BatchOrderResponse) -> Self {
+            Self {
+                cancels: Ok(value.cancels),
+                orders: Ok(value.orders),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct BatchOrderResult {
+        cancelled_order_id: ::std::result::Result<
+            ::std::option::Option<::uuid::Uuid>,
+            ::std::string::String,
+        >,
+        error: ::std::result::Result<
+            ::std::option::Option<super::RpcError>,
+            ::std::string::String,
+        >,
+        limit_price: ::std::result::Result<
+            ::std::option::Option<::bigdecimal::BigDecimal>,
+            ::std::string::String,
+        >,
+        nonce: ::std::result::Result<::std::string::String, ::std::string::String>,
+        order_id: ::std::result::Result<
+            ::std::option::Option<::uuid::Uuid>,
+            ::std::string::String,
+        >,
+        status: ::std::result::Result<super::BatchOrderStatus, ::std::string::String>,
+    }
+    impl ::std::default::Default for BatchOrderResult {
+        fn default() -> Self {
+            Self {
+                cancelled_order_id: Err(
+                    "no value supplied for cancelled_order_id".to_string(),
+                ),
+                error: Ok(Default::default()),
+                limit_price: Err("no value supplied for limit_price".to_string()),
+                nonce: Err("no value supplied for nonce".to_string()),
+                order_id: Err("no value supplied for order_id".to_string()),
+                status: Err("no value supplied for status".to_string()),
+            }
+        }
+    }
+    impl BatchOrderResult {
+        pub fn cancelled_order_id<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.cancelled_order_id = value
+                .try_into()
+                .map_err(|e| {
+                    format!(
+                        "error converting supplied value for cancelled_order_id: {e}"
+                    )
+                });
+            self
+        }
+        pub fn error<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::option::Option<super::RpcError>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.error = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for error: {e}"));
+            self
+        }
+        pub fn limit_price<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::option::Option<::bigdecimal::BigDecimal>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.limit_price = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for limit_price: {e}")
+                });
+            self
+        }
+        pub fn nonce<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.nonce = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for nonce: {e}"));
+            self
+        }
+        pub fn order_id<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.order_id = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for order_id: {e}")
+                });
+            self
+        }
+        pub fn status<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<super::BatchOrderStatus>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.status = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for status: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<BatchOrderResult> for super::BatchOrderResult {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: BatchOrderResult,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                cancelled_order_id: value.cancelled_order_id?,
+                error: value.error?,
+                limit_price: value.limit_price?,
+                nonce: value.nonce?,
+                order_id: value.order_id?,
+                status: value.status?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::BatchOrderResult> for BatchOrderResult {
+        fn from(value: super::BatchOrderResult) -> Self {
+            Self {
+                cancelled_order_id: Ok(value.cancelled_order_id),
+                error: Ok(value.error),
+                limit_price: Ok(value.limit_price),
+                nonce: Ok(value.nonce),
+                order_id: Ok(value.order_id),
+                status: Ok(value.status),
             }
         }
     }
@@ -32264,6 +32995,46 @@ pub mod builder {
         }
     }
     #[derive(Clone, Debug)]
+    pub struct PrivateRegisterSessionKeyPinResponse {
+        enc_key: ::std::result::Result<::std::string::String, ::std::string::String>,
+    }
+    impl ::std::default::Default for PrivateRegisterSessionKeyPinResponse {
+        fn default() -> Self {
+            Self {
+                enc_key: Err("no value supplied for enc_key".to_string()),
+            }
+        }
+    }
+    impl PrivateRegisterSessionKeyPinResponse {
+        pub fn enc_key<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.enc_key = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for enc_key: {e}")
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<PrivateRegisterSessionKeyPinResponse>
+    for super::PrivateRegisterSessionKeyPinResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: PrivateRegisterSessionKeyPinResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self { enc_key: value.enc_key? })
+        }
+    }
+    impl ::std::convert::From<super::PrivateRegisterSessionKeyPinResponse>
+    for PrivateRegisterSessionKeyPinResponse {
+        fn from(value: super::PrivateRegisterSessionKeyPinResponse) -> Self {
+            Self { enc_key: Ok(value.enc_key) }
+        }
+    }
+    #[derive(Clone, Debug)]
     pub struct PrivateSessionKeysResponse {
         public_session_keys: ::std::result::Result<
             ::std::vec::Vec<super::SessionKey>,
@@ -35857,6 +36628,75 @@ pub mod builder {
         }
     }
     #[derive(Clone, Debug)]
+    pub struct PublicUnlockSessionKeyPinResponse {
+        enc_key: ::std::result::Result<::std::string::String, ::std::string::String>,
+        wrong_attempts_since_last_unlock: ::std::result::Result<
+            u32,
+            ::std::string::String,
+        >,
+    }
+    impl ::std::default::Default for PublicUnlockSessionKeyPinResponse {
+        fn default() -> Self {
+            Self {
+                enc_key: Err("no value supplied for enc_key".to_string()),
+                wrong_attempts_since_last_unlock: Err(
+                    "no value supplied for wrong_attempts_since_last_unlock".to_string(),
+                ),
+            }
+        }
+    }
+    impl PublicUnlockSessionKeyPinResponse {
+        pub fn enc_key<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.enc_key = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for enc_key: {e}")
+                });
+            self
+        }
+        pub fn wrong_attempts_since_last_unlock<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u32>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wrong_attempts_since_last_unlock = value
+                .try_into()
+                .map_err(|e| {
+                    format!(
+                        "error converting supplied value for wrong_attempts_since_last_unlock: {e}"
+                    )
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<PublicUnlockSessionKeyPinResponse>
+    for super::PublicUnlockSessionKeyPinResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: PublicUnlockSessionKeyPinResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                enc_key: value.enc_key?,
+                wrong_attempts_since_last_unlock: value.wrong_attempts_since_last_unlock?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::PublicUnlockSessionKeyPinResponse>
+    for PublicUnlockSessionKeyPinResponse {
+        fn from(value: super::PublicUnlockSessionKeyPinResponse) -> Self {
+            Self {
+                enc_key: Ok(value.enc_key),
+                wrong_attempts_since_last_unlock: Ok(
+                    value.wrong_attempts_since_last_unlock,
+                ),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
     pub struct PublicVaultActionResponse {
         curator_shares_minted: ::std::result::Result<
             ::bigdecimal::BigDecimal,
@@ -38567,6 +39407,76 @@ pub mod builder {
         }
     }
     #[derive(Clone, Debug)]
+    pub struct RegionStatusResponse {
+        country: ::std::result::Result<::std::string::String, ::std::string::String>,
+        ip: ::std::result::Result<::std::string::String, ::std::string::String>,
+        status: ::std::result::Result<super::RegionStatus, ::std::string::String>,
+    }
+    impl ::std::default::Default for RegionStatusResponse {
+        fn default() -> Self {
+            Self {
+                country: Err("no value supplied for country".to_string()),
+                ip: Err("no value supplied for ip".to_string()),
+                status: Err("no value supplied for status".to_string()),
+            }
+        }
+    }
+    impl RegionStatusResponse {
+        pub fn country<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.country = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for country: {e}")
+                });
+            self
+        }
+        pub fn ip<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.ip = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for ip: {e}"));
+            self
+        }
+        pub fn status<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<super::RegionStatus>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.status = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for status: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<RegionStatusResponse> for super::RegionStatusResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: RegionStatusResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                country: value.country?,
+                ip: value.ip?,
+                status: value.status?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::RegionStatusResponse> for RegionStatusResponse {
+        fn from(value: super::RegionStatusResponse) -> Self {
+            Self {
+                country: Ok(value.country),
+                ip: Ok(value.ip),
+                status: Ok(value.status),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
     pub struct RegisterBridgeDepositParams {
         bridge_token: ::std::result::Result<
             ::std::string::String,
@@ -38971,6 +39881,113 @@ pub mod builder {
                 deposit_address: Ok(value.deposit_address),
                 manager_id: Ok(value.manager_id),
                 subaccount_id: Ok(value.subaccount_id),
+                wallet: Ok(value.wallet),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct RegisterSessionKeyPinRequest {
+        pin: ::std::result::Result<::std::string::String, ::std::string::String>,
+        signature: ::std::result::Result<::std::string::String, ::std::string::String>,
+        timestamp: ::std::result::Result<u64, ::std::string::String>,
+        unlock_token: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        wallet: ::std::result::Result<::std::string::String, ::std::string::String>,
+    }
+    impl ::std::default::Default for RegisterSessionKeyPinRequest {
+        fn default() -> Self {
+            Self {
+                pin: Err("no value supplied for pin".to_string()),
+                signature: Err("no value supplied for signature".to_string()),
+                timestamp: Err("no value supplied for timestamp".to_string()),
+                unlock_token: Err("no value supplied for unlock_token".to_string()),
+                wallet: Err("no value supplied for wallet".to_string()),
+            }
+        }
+    }
+    impl RegisterSessionKeyPinRequest {
+        pub fn pin<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.pin = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for pin: {e}"));
+            self
+        }
+        pub fn signature<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.signature = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for signature: {e}")
+                });
+            self
+        }
+        pub fn timestamp<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.timestamp = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for timestamp: {e}")
+                });
+            self
+        }
+        pub fn unlock_token<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.unlock_token = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for unlock_token: {e}")
+                });
+            self
+        }
+        pub fn wallet<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wallet = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for wallet: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<RegisterSessionKeyPinRequest>
+    for super::RegisterSessionKeyPinRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: RegisterSessionKeyPinRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                pin: value.pin?,
+                signature: value.signature?,
+                timestamp: value.timestamp?,
+                unlock_token: value.unlock_token?,
+                wallet: value.wallet?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::RegisterSessionKeyPinRequest>
+    for RegisterSessionKeyPinRequest {
+        fn from(value: super::RegisterSessionKeyPinRequest) -> Self {
+            Self {
+                pin: Ok(value.pin),
+                signature: Ok(value.signature),
+                timestamp: Ok(value.timestamp),
+                unlock_token: Ok(value.unlock_token),
                 wallet: Ok(value.wallet),
             }
         }
@@ -50290,6 +51307,104 @@ pub mod builder {
                 risk_universe_id: Ok(value.risk_universe_id),
                 risk_universe_name: Ok(value.risk_universe_name),
                 sm: Ok(value.sm),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct UnlockSessionKeyPinRequest {
+        pin: ::std::result::Result<::std::string::String, ::std::string::String>,
+        session_key_address: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        unlock_token: ::std::result::Result<
+            ::std::string::String,
+            ::std::string::String,
+        >,
+        wallet: ::std::result::Result<::std::string::String, ::std::string::String>,
+    }
+    impl ::std::default::Default for UnlockSessionKeyPinRequest {
+        fn default() -> Self {
+            Self {
+                pin: Err("no value supplied for pin".to_string()),
+                session_key_address: Err(
+                    "no value supplied for session_key_address".to_string(),
+                ),
+                unlock_token: Err("no value supplied for unlock_token".to_string()),
+                wallet: Err("no value supplied for wallet".to_string()),
+            }
+        }
+    }
+    impl UnlockSessionKeyPinRequest {
+        pub fn pin<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.pin = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for pin: {e}"));
+            self
+        }
+        pub fn session_key_address<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.session_key_address = value
+                .try_into()
+                .map_err(|e| {
+                    format!(
+                        "error converting supplied value for session_key_address: {e}"
+                    )
+                });
+            self
+        }
+        pub fn unlock_token<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.unlock_token = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for unlock_token: {e}")
+                });
+            self
+        }
+        pub fn wallet<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<::std::string::String>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wallet = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for wallet: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<UnlockSessionKeyPinRequest>
+    for super::UnlockSessionKeyPinRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: UnlockSessionKeyPinRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                pin: value.pin?,
+                session_key_address: value.session_key_address?,
+                unlock_token: value.unlock_token?,
+                wallet: value.wallet?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::UnlockSessionKeyPinRequest>
+    for UnlockSessionKeyPinRequest {
+        fn from(value: super::UnlockSessionKeyPinRequest) -> Self {
+            Self {
+                pin: Ok(value.pin),
+                session_key_address: Ok(value.session_key_address),
+                unlock_token: Ok(value.unlock_token),
+                wallet: Ok(value.wallet),
             }
         }
     }

@@ -764,6 +764,64 @@
         }
       }
     },
+    "/private/register_session_key_pin": {
+      "post": {
+        "tags": [
+          "Session Keys"
+        ],
+        "summary": "private/register_session_key_pin",
+        "operationId": "private_register_session_key_pin",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivateRegisterSessionKeyPinResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON-RPC error (see Error Codes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/RPCError"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DeriveWallet": [],
+            "DeriveTimestamp": [],
+            "DeriveSignature": []
+          }
+        ],
+        "description": "Sets or changes the PIN that unlocks the session key this connection logged in with, for one device. Send the wallet, a random 32-byte unlock token kept with the encrypted session key, the PIN, and a fresh proof: a timestamp in milliseconds and the session key's EIP-191 signature over keccak256(abi.encodePacked(\"derive-pin-register-v1\", wallet, session_key, keccak256(unlock_token), uint256 timestamp)). The PIN is not signed. The timestamp must be within 2 minutes of server time and later than the last register with that unlock token, so sign a new proof for every call, retries included. Returns the AES-256-GCM key to encrypt the session key with. Needs a login signed by the session key itself, not by the wallet or a JWT. Each unlock token (one per device) has its own PIN and tries; registering again with the same token replaces that PIN and restores its tries. Fails once the key is locked out or revoked. Rate limit: a burst budget of about 1 request per second per wallet, counted over a short window.",
+        "x-rate-limit-class": "endpoint",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterSessionKeyPinRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/private/session_keys": {
       "post": {
         "tags": [
@@ -989,6 +1047,57 @@
         }
       }
     },
+    "/public/unlock_session_key_pin": {
+      "post": {
+        "tags": [
+          "Session Keys"
+        ],
+        "summary": "public/unlock_session_key_pin",
+        "operationId": "public_unlock_session_key_pin",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUnlockSessionKeyPinResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON-RPC error (see Error Codes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/RPCError"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns the AES-256-GCM key that decrypts a session key stored in the browser, given the device's unlock token and PIN, and the number of wrong PINs entered on that device since its last successful unlock, so the app can warn the user. A wrong PIN returns no key and an error with the tries left. After 5 unlocks in a row without the right PIN on one device, the next unlock locks and revokes the session key for every device, and trading must be enabled again with a new key. A right PIN restores that device's tries. Needs no login, as the session key is still encrypted. Rate limit: a burst budget of about 1 request per second per IP address (per /64 for IPv6), counted over a short window, also for logged-in callers.",
+        "x-rate-limit-class": "endpoint",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockSessionKeyPinRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/private/get_account": {
       "post": {
         "tags": [
@@ -1041,6 +1150,64 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GetAccountRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/private/batch_order": {
+      "post": {
+        "tags": [
+          "Orderbook"
+        ],
+        "summary": "private/batch_order",
+        "operationId": "private_batch_order",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOrderResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON-RPC error (see Error Codes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/RPCError"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DeriveWallet": [],
+            "DeriveTimestamp": [],
+            "DeriveSignature": []
+          }
+        ],
+        "description": "Places, replaces and cancels orders for one subaccount in a single request. `orders` holds post-only limit orders and `cancels` holds open orders to cancel, each by order_id and instrument_name; together they hold 1 to 1000 items. Each order is a signed private/order payload; an order that also sets order_id_to_cancel or nonce_to_cancel replaces that open order, which must be on the same instrument. Every order must use the batch subaccount_id, the same signer, time_in_force post_only and order_type limit, with no trigger or algo fields, reduce_only or is_atomic_signing. The batch is checked as a whole first, including margin; open orders that it cancels or replaces do not count. If a check fails, no order is placed or cancelled, and the error data names the failing order as `index=<n>` or the failing cancel as `cancel index=<n>`. A batch of cancels alone has no margin check. Otherwise, on each instrument the cancels apply before the orders. Returns one result per order with its nonce, order_id, status (open, rejected with its error, or pending if it had no result yet), final limit_price and cancelled_order_id, and one result per cancel with its order_id and status (cancelled, rejected with its error, or pending). A cancel of an order that is not open on the named instrument is rejected and does not affect the rest of the batch. A replace cancels its old order even when the new order is then rejected. A batch costs one matching rate-limit point per order or cancel for its first 10 items, then one point per started 10 items, so it never costs more than the same requests sent one by one. Requires Orderbook trade scope for the instrument of every order; a batch of cancels alone requires any trade scope.",
+        "x-rate-limit-class": "matching",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchOrderRequest"
               }
             }
           }
@@ -3233,7 +3400,7 @@
             "DeriveSignature": []
           }
         ],
-        "description": "Posts the caller's signed maker side of a block trade as a block proposal, for a taker to accept with private/accept_block_proposal. The side is signed as the maker side of private/execute_block_trade. The exchange keeps the signature, and no other user can see it. With recipient_wallet, only that wallet can see and accept the proposal. With listed true, the proposal is on the public list that public/get_block_proposals returns, and anyone can accept it. With neither, anyone who has the proposal_id can read and accept the proposal, so share the id only with the intended counterparty. A listed proposal cannot have a recipient_wallet. The proposal can be accepted while the signed side can execute: until 60 seconds before its signature_expiry_sec, or 59 minutes after its nonce time, whichever is first. The response gives that time as expires_at_sec. So the signed signature_expiry_sec sets how long the proposal stays open. A proposal must stay open for at least 60 seconds, or the call fails with invalid_params (-32602). The side must pass the checks that private/verify_block_trade makes for a maker side, except that its nonce time can be up to 59 minutes old. Its total cost must be inside the currency's RFQ price band. A proposal trades with no broker fee. A wallet can have a limited number of open proposals. Returns the proposal with its proposal_id. Its maker and its recipient also receive it on the {wallet}.block_proposals channel. Fails with block_trade_outside_price_band (11123) if the total cost is outside the band, with block_trades_not_available_for_currency (11124) if the currency has no band, with insufficient_funds (11000) if the side does not have enough margin, with block_trade_same_owner (11115) if recipient_wallet is the caller's wallet, with non_unique_nonce (11017) if an open proposal already uses the nonce, and with rate_limit_exceeded (-32000) if the wallet has too many open proposals. Requires the block_trade off-chain scope. A session key that signs the side needs block_trade and an RFQ trade scope for every instrument in the legs.",
+        "description": "Posts the caller's signed maker side of a block trade as a block proposal, for a taker to accept with private/accept_block_proposal. The side is signed as the maker side of private/execute_block_trade. The exchange keeps the signature, and no other user can see it. With recipient_wallet, only that wallet can see and accept the proposal. With listed true, the proposal is on the public list that public/get_block_proposals returns, and anyone can accept it. With neither, anyone who has the proposal_id can read and accept the proposal, so share the id only with the intended counterparty. A listed proposal cannot have a recipient_wallet. The proposal can be accepted while the signed side can execute: until 60 seconds before its signature_expiry_sec, or 59 minutes after its nonce time, whichever is first. The response gives that time as expires_at_sec. So the signed signature_expiry_sec sets how long the proposal stays open. A proposal must stay open for at least 60 seconds, or the call fails with invalid_params (-32602). The side must pass the checks that private/verify_block_trade makes for a maker side, except that its nonce time can be up to 59 minutes old. Its total cost must be inside the currency's RFQ price band. A proposal trades with no broker fee. A wallet can have a limited number of open proposals. Returns the proposal with its proposal_id. Its maker and its recipient also receive it on the `{wallet}.block_proposals` channel. Fails with block_trade_outside_price_band (11123) if the total cost is outside the band, with block_trades_not_available_for_currency (11124) if the currency has no band, with insufficient_funds (11000) if the side does not have enough margin, with block_trade_same_owner (11115) if recipient_wallet is the caller's wallet, with non_unique_nonce (11017) if an open proposal already uses the nonce, and with rate_limit_exceeded (-32000) if the wallet has too many open proposals. Requires the block_trade off-chain scope. A session key that signs the side needs block_trade and an RFQ trade scope for every instrument in the legs.",
         "x-rate-limit-class": "endpoint",
         "requestBody": {
           "required": true,
@@ -6718,6 +6885,57 @@
         }
       }
     },
+    "/public/get_region_status": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "public/get_region_status",
+        "operationId": "public_get_region_status",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionStatusResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON-RPC error (see Error Codes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/RPCError"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns the caller's IP address, its country code and a region status. The status is `geoblocked` if the exchange refuses private write requests from this region, and `ok` if not. A request from a sanctioned region fails with ofac_blocked (16002). Takes no parameters and requires no authentication.",
+        "x-rate-limit-class": "non_matching",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/get_time": {
       "post": {
         "tags": [
@@ -8363,6 +8581,200 @@
         "enum": [
           "solvent",
           "insolvent"
+        ]
+      },
+      "BatchCancelRequest": {
+        "description": "An open order of the batch subaccount to cancel.",
+        "type": "object",
+        "required": [
+          "instrument_name",
+          "order_id"
+        ],
+        "properties": {
+          "instrument_name": {
+            "type": "string"
+          },
+          "order_id": {
+            "description": "UUID v4 string",
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "BatchCancelResult": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "status"
+        ],
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RPCError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order_id": {
+            "description": "UUID v4 string",
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BatchCancelStatus"
+          }
+        }
+      },
+      "BatchCancelStatus": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "cancelled"
+            ]
+          },
+          {
+            "description": "The order was not cancelled; `error` gives the reason.",
+            "type": "string",
+            "enum": [
+              "rejected"
+            ]
+          },
+          {
+            "description": "The cancel had no result yet when the response was sent.",
+            "type": "string",
+            "enum": [
+              "pending"
+            ]
+          }
+        ]
+      },
+      "BatchOrderRequest": {
+        "description": "`private/batch_order` params.",
+        "type": "object",
+        "required": [
+          "subaccount_id"
+        ],
+        "properties": {
+          "cancels": {
+            "description": "Open orders to cancel. `orders` and `cancels` hold 1 to 1000 items in total.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchCancelRequest"
+            }
+          },
+          "orders": {
+            "description": "Post-only limit orders, all with the same signer. An order with `order_id_to_cancel` or `nonce_to_cancel` replaces that order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplaceOrderRequest"
+            }
+          },
+          "subaccount_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BatchOrderResponse": {
+        "type": "object",
+        "required": [
+          "cancels",
+          "orders"
+        ],
+        "properties": {
+          "cancels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchCancelResult"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchOrderResult"
+            }
+          }
+        }
+      },
+      "BatchOrderResult": {
+        "type": "object",
+        "required": [
+          "cancelled_order_id",
+          "limit_price",
+          "nonce",
+          "order_id",
+          "status"
+        ],
+        "properties": {
+          "cancelled_order_id": {
+            "description": "Optional UUID v4 string",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RPCError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit_price": {
+            "description": "Final limit price of the order; a post-only order sent with `reject_post_only: false` can rest at a price other than the signed one.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "decimal"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "order_id": {
+            "description": "Optional UUID v4 string",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BatchOrderStatus"
+          }
+        }
+      },
+      "BatchOrderStatus": {
+        "oneOf": [
+          {
+            "description": "The order rests on the book.",
+            "type": "string",
+            "enum": [
+              "open"
+            ]
+          },
+          {
+            "description": "The order was not placed; `error` gives the reason.",
+            "type": "string",
+            "enum": [
+              "rejected"
+            ]
+          },
+          {
+            "description": "The order had no result yet when the response was sent.",
+            "type": "string",
+            "enum": [
+              "pending"
+            ]
+          }
         ]
       },
       "BatchStatus": {
@@ -15246,6 +15658,18 @@
           }
         }
       },
+      "PrivateRegisterSessionKeyPinResponse": {
+        "type": "object",
+        "required": [
+          "enc_key"
+        ],
+        "properties": {
+          "enc_key": {
+            "description": "AES-256-GCM key for the session key's ciphertext, hex.",
+            "type": "string"
+          }
+        }
+      },
       "PrivateSessionKeysResponse": {
         "type": "object",
         "required": [
@@ -16188,6 +16612,25 @@
           }
         }
       },
+      "PublicUnlockSessionKeyPinResponse": {
+        "type": "object",
+        "required": [
+          "enc_key",
+          "wrong_attempts_since_last_unlock"
+        ],
+        "properties": {
+          "enc_key": {
+            "description": "AES-256-GCM key for the session key's ciphertext, hex.",
+            "type": "string"
+          },
+          "wrong_attempts_since_last_unlock": {
+            "description": "Wrong PINs entered on this device since its last successful unlock. 0 when none.",
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
+          }
+        }
+      },
       "PublicVaultActionResponse": {
         "description": "A vault action at the aggregate, vault level. Per-holder position details (entry/exit price, before/after balances) are omitted — those are available on the private endpoints. Monetary fields (share price, NAV, high-water marks) are decimal strings.",
         "type": "object",
@@ -16935,6 +17378,34 @@
           }
         }
       },
+      "RegionStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "geoblocked"
+        ]
+      },
+      "RegionStatusResponse": {
+        "type": "object",
+        "required": [
+          "country",
+          "ip",
+          "status"
+        ],
+        "properties": {
+          "country": {
+            "description": "Two-letter country code of the caller's IP.",
+            "type": "string"
+          },
+          "ip": {
+            "description": "Caller's IP address, as the exchange sees it.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegionStatus"
+          }
+        }
+      },
       "RegisterBridgeDepositParams": {
         "description": "What the client sent and was quoted.",
         "type": "object",
@@ -17059,6 +17530,39 @@
               "null"
             ],
             "format": "int64"
+          },
+          "wallet": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterSessionKeyPinRequest": {
+        "type": "object",
+        "required": [
+          "pin",
+          "signature",
+          "timestamp",
+          "unlock_token",
+          "wallet"
+        ],
+        "properties": {
+          "pin": {
+            "description": "4 to 64 characters.",
+            "type": "string"
+          },
+          "signature": {
+            "description": "EIP-191 signature by the session key over the 32 bytes `keccak256(abi.encodePacked(\"derive-pin-register-v1\", wallet, session_key, keccak256(unlock_token), uint256 timestamp))`. The PIN is not signed.",
+            "type": "string"
+          },
+          "timestamp": {
+            "description": "Unix time in milliseconds of `signature`. Within 2 minutes of server time, and later than the last register with this unlock token.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0.0
+          },
+          "unlock_token": {
+            "description": "32 random bytes, hex, stored with the encrypted session key. One per device.",
+            "type": "string"
           },
           "wallet": {
             "type": "string"
@@ -20475,6 +20979,30 @@
           }
         }
       },
+      "UnlockSessionKeyPinRequest": {
+        "type": "object",
+        "required": [
+          "pin",
+          "session_key_address",
+          "unlock_token",
+          "wallet"
+        ],
+        "properties": {
+          "pin": {
+            "type": "string"
+          },
+          "session_key_address": {
+            "type": "string"
+          },
+          "unlock_token": {
+            "description": "The unlock token sent at registration.",
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          }
+        }
+      },
       "UpdateVaultInfoRequest": {
         "type": "object",
         "required": [
@@ -21585,7 +22113,7 @@
             ]
           },
           "hold_reason": {
-            "description": "`no_route`, `route_unavailable`, `external_only` or `dust`; set only when `held`.",
+            "description": "`no_route`, `route_unavailable` or `dust`; set only when `held`.",
             "type": [
               "string",
               "null"
