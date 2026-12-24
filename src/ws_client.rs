@@ -611,6 +611,16 @@ impl ConnectionAnnouncer {
     }
 }
 
+/// Opens the socket with Nagle's algorithm off (`TCP_NODELAY`); every other option is yawc's
+/// default. Each request is one small frame, and with Nagle on the kernel holds a small write
+/// back while an earlier one on the same socket is still unacknowledged: a request sent right
+/// after another waits for the first one's ACK, which the venue may delay, before it leaves.
+async fn open_socket(url: &str) -> yawc::Result<WsStream> {
+    yawc::WebSocket::connect(url.parse().unwrap())
+        .with_options(yawc::Options::default().with_no_delay())
+        .await
+}
+
 async fn connection_supervisor(
     url: String,
     mut cmd_rx: mpsc::UnboundedReceiver<InternalCommand>,
@@ -630,7 +640,7 @@ async fn connection_supervisor(
             break;
         }
 
-        match yawc::WebSocket::connect(url.parse().unwrap()).await {
+        match open_socket(&url).await {
             Ok(ws_stream) => {
                 announce.connected();
                 attempts = 1;
@@ -831,4 +841,69 @@ pub fn handle_incoming(
         "Received unhandled message: {}",
         String::from_utf8_lossy(&bytes)
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::{TcpListener, TcpStream};
+
+    use base64::Engine;
+    use sha1::{Digest, Sha1};
+
+    use super::open_socket;
+
+    /// Takes one connection and answers its upgrade request by hand (RFC 6455, 4.2.2). The
+    /// server's end is returned so the connection stays open while the test looks at it.
+    fn accept_one(listener: TcpListener) -> TcpStream {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut key = None;
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let line = line.trim_end();
+            if line.is_empty() {
+                break;
+            }
+            if let Some((name, value)) = line.split_once(':')
+                && name.eq_ignore_ascii_case("sec-websocket-key")
+            {
+                key = Some(value.trim().to_string());
+            }
+        }
+        let key = key.expect("the request has no Sec-WebSocket-Key");
+        let accept = base64::engine::general_purpose::STANDARD.encode(Sha1::digest(format!(
+            "{key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        )));
+        write!(
+            stream,
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+             Sec-WebSocket-Accept: {accept}\r\n\r\n"
+        )
+        .unwrap();
+        stream
+    }
+
+    #[tokio::test]
+    async fn the_client_socket_has_nagle_off() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || accept_one(listener));
+
+        let ws = open_socket(&url)
+            .await
+            .expect("handshake with the local server");
+        let _server_end = server.join().unwrap();
+
+        // SAFETY: the parts are only looked at, never read from or written to.
+        let (framed, _, _) = unsafe { ws.split_stream() };
+        let yawc::MaybeTlsStream::Plain(tcp) = framed.get_ref() else {
+            panic!("a ws:// address gives a plain TCP stream");
+        };
+        assert!(
+            tcp.nodelay().unwrap(),
+            "TCP_NODELAY is off on the client's socket"
+        );
+    }
 }
