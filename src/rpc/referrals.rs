@@ -10,14 +10,12 @@ impl<'a> ReferralsNamespace<'a> {
         &self,
         params: GetAllReferralCodesParams,
     ) -> Result<Vec<Referrer>, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_all_referral_codes", params_json).await
+        self.ws_client.send_rpc("public/get_all_referral_codes", &params).await
     }
     pub async fn get_referral_performance(
         &self,
         params: GetReferralPerformanceParams,
     ) -> Result<GetReferralPerformanceResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_referral_performance", params_json).await
+        self.ws_client.send_rpc("public/get_referral_performance", &params).await
     }
 }

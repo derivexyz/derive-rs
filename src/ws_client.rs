@@ -12,7 +12,7 @@ use anyhow::anyhow;
 use bytes::Bytes;
 use dashmap::DashMap;
 use futures_util::{SinkExt, StreamExt};
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 use tokio::{
     sync::{Mutex, mpsc, oneshot, watch},
     task::JoinHandle,
@@ -48,6 +48,27 @@ const READ_TIMEOUT: Duration = Duration::from_secs(7);
 /// Above `READ_TIMEOUT`, so a dead socket is torn down and fails its pending requests first;
 /// anything still outstanding after this is a venue that never answered.
 const RPC_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// A JSON-RPC request's envelope, serialized with its params in one pass. Before, the params
+/// were made into a `serde_json::Value` tree first (`to_value`), wrapped into another one
+/// (`json!`) and that tree written out: a map, a string per key and per value, then the text.
+#[derive(Serialize)]
+struct RpcRequest<'a, P> {
+    jsonrpc: &'static str,
+    id: u64,
+    method: &'a str,
+    params: P,
+}
+
+/// The text of request `id`: `{"jsonrpc":"2.0","id":..,"method":..,"params":..}`.
+pub fn request_text(id: u64, method: &str, params: impl Serialize) -> Result<String, ClientError> {
+    Ok(serde_json::to_string(&RpcRequest {
+        jsonrpc: "2.0",
+        id,
+        method,
+        params,
+    })?)
+}
 
 #[inline(always)]
 pub fn deserialise_to_type<T>(s: &Bytes) -> Result<T, serde_json::Error>
@@ -240,27 +261,18 @@ impl WsClient {
         Ok(client)
     }
 
-    pub async fn send_rpc<T>(
-        &self,
-        method: &str,
-        params: serde_json::Value,
-    ) -> Result<T, ClientError>
+    /// Sends `method` with `params` and waits for its answer. `params` is serialized straight
+    /// into the request's text: a typed request goes in as it is (`&params`), a
+    /// `serde_json::Value` as before.
+    pub async fn send_rpc<T>(&self, method: &str, params: impl Serialize) -> Result<T, ClientError>
     where
         T: serde::de::DeserializeOwned + std::fmt::Debug,
     {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let text = request_text(id, method, &params)?;
 
         let (tx, rx) = oneshot::channel::<Bytes>();
         self.pending_requests.insert(id, tx);
-
-        let request = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "method": method,
-            "params": params
-        });
-
-        let text = request.to_string();
 
         if let Err(e) = self.write_tx.send(InternalCommand::Send(Frame::text(text))) {
             error!("Failed to send RPC request: {e:?}");

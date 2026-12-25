@@ -14,8 +14,7 @@ impl<'a> MarketDataNamespace<'a> {
         &self,
         params: GetAllInstrumentsRequest,
     ) -> Result<GetAllInstrumentsResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_all_instruments", params_json).await
+        self.ws_client.send_rpc("public/get_all_instruments", &params).await
     }
     pub async fn get_all_live_instruments(&self) -> Result<Vec<String>, ClientError> {
         self.ws_client
@@ -26,57 +25,49 @@ impl<'a> MarketDataNamespace<'a> {
         &self,
         params: GetCurrencyRequest,
     ) -> Result<Currency, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_currency", params_json).await
+        self.ws_client.send_rpc("public/get_currency", &params).await
     }
     pub async fn get_funding_rate_history(
         &self,
         params: GetFundingRateHistoryRequest,
     ) -> Result<FundingRateHistoryResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_funding_rate_history", params_json).await
+        self.ws_client.send_rpc("public/get_funding_rate_history", &params).await
     }
     pub async fn get_index_chart_data(
         &self,
         params: GetIndexChartDataRequest,
     ) -> Result<Vec<IndexCandle>, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_index_chart_data", params_json).await
+        self.ws_client.send_rpc("public/get_index_chart_data", &params).await
     }
     pub async fn get_instrument(
         &self,
         params: GetInstrumentRequest,
     ) -> Result<Instrument, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_instrument", params_json).await
+        self.ws_client.send_rpc("public/get_instrument", &params).await
     }
     pub async fn get_interest_rate_history(
         &self,
         params: GetInterestRateHistoryRequest,
     ) -> Result<InterestRateHistoryResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_interest_rate_history", params_json).await
+        self.ws_client.send_rpc("public/get_interest_rate_history", &params).await
     }
     pub async fn get_latest_signed_feeds(
         &self,
         params: GetLatestSignedFeedsRequest,
     ) -> Result<GetLatestSignedFeedsResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_latest_signed_feeds", params_json).await
+        self.ws_client.send_rpc("public/get_latest_signed_feeds", &params).await
     }
     pub async fn get_option_settlement_prices(
         &self,
         params: GetOptionSettlementPricesRequest,
     ) -> Result<OptionSettlementPricesResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_option_settlement_prices", params_json).await
+        self.ws_client.send_rpc("public/get_option_settlement_prices", &params).await
     }
     pub async fn get_perp_impact_twap(
         &self,
         params: GetPerpImpactTwapRequest,
     ) -> Result<PerpImpactTwapResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_perp_impact_twap", params_json).await
+        self.ws_client.send_rpc("public/get_perp_impact_twap", &params).await
     }
     pub async fn get_risk_universes(&self) -> Result<Vec<RiskUniverse>, ClientError> {
         self.ws_client.send_rpc("public/get_risk_universes", serde_json::json!({})).await
@@ -85,28 +76,24 @@ impl<'a> MarketDataNamespace<'a> {
         &self,
         params: GetTickerRequest,
     ) -> Result<TickerSlimSchema, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_ticker", params_json).await
+        self.ws_client.send_rpc("public/get_ticker", &params).await
     }
     pub async fn get_tickers(
         &self,
         params: GetTickersRequest,
     ) -> Result<GetTickersResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_tickers", params_json).await
+        self.ws_client.send_rpc("public/get_tickers", &params).await
     }
     pub async fn get_trade_history(
         &self,
         params: GetPublicTradeHistoryRequest,
     ) -> Result<PublicTradesResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_trade_history", params_json).await
+        self.ws_client.send_rpc("public/get_trade_history", &params).await
     }
     pub async fn get_tradingview_chart_data(
         &self,
         params: GetTradingviewChartDataRequest,
     ) -> Result<Vec<TradingviewCandle>, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_tradingview_chart_data", params_json).await
+        self.ws_client.send_rpc("public/get_tradingview_chart_data", &params).await
     }
 }
