@@ -229,10 +229,8 @@ fn generate_rpc_method(endpoint: &RpcEndpoint) -> TokenStream {
             &self,
             params: #request_type,
         ) -> Result<#response_type, ClientError> {
-            let params_json = serde_json::to_value(&params)?;
-
             self.ws_client
-                .send_rpc(#path, params_json)
+                .send_rpc(#path, &params)
                 .await
         }
     }

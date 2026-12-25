@@ -10,9 +10,6 @@ impl<'a> OtherNamespace<'a> {
         &self,
         params: GetSubaccountValueHistoryRequest,
     ) -> Result<SubaccountValueHistoryResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client
-            .send_rpc("private/get_subaccount_value_history", params_json)
-            .await
+        self.ws_client.send_rpc("private/get_subaccount_value_history", &params).await
     }
 }

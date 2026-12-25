@@ -10,49 +10,42 @@ impl<'a> SessionKeysNamespace<'a> {
         &self,
         params: EditSessionKeyRequest,
     ) -> Result<SessionKey, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/edit_session_key", params_json).await
+        self.ws_client.send_rpc("private/edit_session_key", &params).await
     }
     pub async fn register_session_key_pin(
         &self,
         params: RegisterSessionKeyPinRequest,
     ) -> Result<PrivateRegisterSessionKeyPinResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/register_session_key_pin", params_json).await
+        self.ws_client.send_rpc("private/register_session_key_pin", &params).await
     }
     pub async fn session_keys(
         &self,
         params: SessionKeysRequest,
     ) -> Result<PrivateSessionKeysResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/session_keys", params_json).await
+        self.ws_client.send_rpc("private/session_keys", &params).await
     }
     pub async fn set_session_key(
         &self,
         params: SetSessionKeyRequest,
     ) -> Result<PrivateSetSessionKeyResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/set_session_key", params_json).await
+        self.ws_client.send_rpc("private/set_session_key", &params).await
     }
     pub async fn set_session_key_debug(
         &self,
         params: SetSessionKeyRequest,
     ) -> Result<SetSessionKeyDebugResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/set_session_key_debug", params_json).await
+        self.ws_client.send_rpc("private/set_session_key_debug", &params).await
     }
     pub async fn get_wallets_from_session_key(
         &self,
         params: GetWalletsFromSessionKeyRequest,
     ) -> Result<PublicGetWalletsFromSessionKeyResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_wallets_from_session_key", params_json).await
+        self.ws_client.send_rpc("public/get_wallets_from_session_key", &params).await
     }
     pub async fn unlock_session_key_pin(
         &self,
         params: UnlockSessionKeyPinRequest,
     ) -> Result<PublicUnlockSessionKeyPinResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/unlock_session_key_pin", params_json).await
+        self.ws_client.send_rpc("public/unlock_session_key_pin", &params).await
     }
 }
