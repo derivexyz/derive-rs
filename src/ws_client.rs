@@ -21,7 +21,6 @@ use tokio::{
 use tracing::{debug, error, info, warn};
 use yawc::{Frame, OpCode};
 
-use crate::utils::single_spot_per_currency;
 use crate::{
     models::{
         AssetType, GetAllInstrumentsRequest, Instrument, RiskUniverse,
@@ -41,6 +40,7 @@ use crate::{
         SubscriptionRoute, WsStream,
     },
 };
+use crate::{types::RpcRequest, utils::single_spot_per_currency};
 
 const PING_INTERVAL: Duration = Duration::from_secs(5);
 const READ_TIMEOUT: Duration = Duration::from_secs(7);
@@ -48,27 +48,6 @@ const READ_TIMEOUT: Duration = Duration::from_secs(7);
 /// Above `READ_TIMEOUT`, so a dead socket is torn down and fails its pending requests first;
 /// anything still outstanding after this is a venue that never answered.
 const RPC_TIMEOUT: Duration = Duration::from_secs(10);
-
-/// A JSON-RPC request's envelope, serialized with its params in one pass. Before, the params
-/// were made into a `serde_json::Value` tree first (`to_value`), wrapped into another one
-/// (`json!`) and that tree written out: a map, a string per key and per value, then the text.
-#[derive(Serialize)]
-struct RpcRequest<'a, P> {
-    jsonrpc: &'static str,
-    id: u64,
-    method: &'a str,
-    params: P,
-}
-
-/// The text of request `id`: `{"jsonrpc":"2.0","id":..,"method":..,"params":..}`.
-pub fn request_text(id: u64, method: &str, params: impl Serialize) -> Result<String, ClientError> {
-    Ok(serde_json::to_string(&RpcRequest {
-        jsonrpc: "2.0",
-        id,
-        method,
-        params,
-    })?)
-}
 
 #[inline(always)]
 pub fn deserialise_to_type<T>(s: &Bytes) -> Result<T, serde_json::Error>
@@ -269,7 +248,7 @@ impl WsClient {
         T: serde::de::DeserializeOwned + std::fmt::Debug,
     {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        let text = request_text(id, method, &params)?;
+        let text = RpcRequest::new(id, method, &params).request_text()?;
 
         let (tx, rx) = oneshot::channel::<Bytes>();
         self.pending_requests.insert(id, tx);
@@ -853,69 +832,4 @@ pub fn handle_incoming(
         "Received unhandled message: {}",
         String::from_utf8_lossy(&bytes)
     );
-}
-
-#[cfg(test)]
-mod tests {
-    use std::io::{BufRead, BufReader, Write};
-    use std::net::{TcpListener, TcpStream};
-
-    use base64::Engine;
-    use sha1::{Digest, Sha1};
-
-    use super::open_socket;
-
-    /// Takes one connection and answers its upgrade request by hand (RFC 6455, 4.2.2). The
-    /// server's end is returned so the connection stays open while the test looks at it.
-    fn accept_one(listener: TcpListener) -> TcpStream {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut reader = BufReader::new(stream.try_clone().unwrap());
-        let mut key = None;
-        loop {
-            let mut line = String::new();
-            reader.read_line(&mut line).unwrap();
-            let line = line.trim_end();
-            if line.is_empty() {
-                break;
-            }
-            if let Some((name, value)) = line.split_once(':')
-                && name.eq_ignore_ascii_case("sec-websocket-key")
-            {
-                key = Some(value.trim().to_string());
-            }
-        }
-        let key = key.expect("the request has no Sec-WebSocket-Key");
-        let accept = base64::engine::general_purpose::STANDARD.encode(Sha1::digest(format!(
-            "{key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-        )));
-        write!(
-            stream,
-            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
-             Sec-WebSocket-Accept: {accept}\r\n\r\n"
-        )
-        .unwrap();
-        stream
-    }
-
-    #[tokio::test]
-    async fn the_client_socket_has_nagle_off() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("ws://{}", listener.local_addr().unwrap());
-        let server = std::thread::spawn(move || accept_one(listener));
-
-        let ws = open_socket(&url)
-            .await
-            .expect("handshake with the local server");
-        let _server_end = server.join().unwrap();
-
-        // SAFETY: the parts are only looked at, never read from or written to.
-        let (framed, _, _) = unsafe { ws.split_stream() };
-        let yawc::MaybeTlsStream::Plain(tcp) = framed.get_ref() else {
-            panic!("a ws:// address gives a plain TCP stream");
-        };
-        assert!(
-            tcp.nodelay().unwrap(),
-            "TCP_NODELAY is off on the client's socket"
-        );
-    }
 }

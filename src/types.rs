@@ -2,7 +2,7 @@ use std::{error::Error as StdError, fmt, str::FromStr, sync::Arc};
 
 use bigdecimal::ParseBigDecimalError;
 use bytes::Bytes;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use thiserror::Error;
 use tokio::sync::oneshot;
@@ -233,5 +233,33 @@ pub trait ChannelSpec {
 
     fn decode(bytes: &Bytes) -> Result<Self::Output, ClientError> {
         decode_subscription_data(bytes)
+    }
+}
+
+/// A JSON-RPC request's envelope, serialized with its params in one pass. Before, the params
+/// were made into a `serde_json::Value` tree first (`to_value`), wrapped into another one
+/// (`json!`) and that tree written out: a map, a string per key and per value, then the text.
+#[derive(Serialize)]
+pub struct RpcRequest<'a, P> {
+    jsonrpc: &'static str,
+    id: u64,
+    method: &'a str,
+    params: P,
+}
+
+impl<'a, P> RpcRequest<'a, P>
+where
+    P: Serialize,
+{
+    pub fn request_text(self) -> Result<String, ClientError> {
+        Ok(serde_json::to_string(&self)?)
+    }
+    pub fn new(id: u64, method: &'a str, params: P) -> Self {
+        Self {
+            jsonrpc: "2.0",
+            id,
+            method,
+            params,
+        }
     }
 }

@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use bigdecimal::BigDecimal;
 use derive_rs::models::{CreateOrderRequest, Direction, OrderType, TimeInForce};
-use derive_rs::ws_client::request_text;
+use derive_rs::types::RpcRequest;
 use serde_json::{Value, json};
 
 fn order() -> CreateOrderRequest {
@@ -53,7 +53,9 @@ fn parsed(text: &str) -> Value {
 #[test]
 fn a_typed_request_says_what_its_value_said() {
     let o = order();
-    let text = request_text(7, "private/order", &o).unwrap();
+    let text = RpcRequest::new(7, "private/order", &o)
+        .request_text()
+        .unwrap();
     let before = old_way(7, "private/order", serde_json::to_value(&o).unwrap());
     assert_eq!(parsed(&text), parsed(&before));
     // fields left out when empty stay out, numbers as texts stay texts
@@ -67,14 +69,23 @@ fn a_typed_request_says_what_its_value_said() {
 #[test]
 fn a_value_and_an_empty_object_say_what_they_said() {
     let login = json!({"wallet": "0xabc", "timestamp": "1766000000000", "signature": "0x01"});
-    let text = request_text(1, "public/login", &login).unwrap();
+    let text = RpcRequest::new(1, "public/login", &login)
+        .request_text()
+        .unwrap();
     assert_eq!(
         parsed(&text),
         parsed(&old_way(1, "public/login", login.clone()))
     );
     // by value as well as by reference
-    assert_eq!(request_text(1, "public/login", login).unwrap(), text);
-    let empty = request_text(2, "public/get_time", json!({})).unwrap();
+    assert_eq!(
+        RpcRequest::new(1, "public/login", login)
+            .request_text()
+            .unwrap(),
+        text
+    );
+    let empty = RpcRequest::new(2, "public/get_time", json!({}))
+        .request_text()
+        .unwrap();
     assert_eq!(
         parsed(&empty),
         parsed(&old_way(2, "public/get_time", json!({})))
