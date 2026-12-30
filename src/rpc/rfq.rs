@@ -84,6 +84,12 @@ impl<'a> RfqNamespace<'a> {
     ) -> Result<QuoteGetResponse, ClientError> {
         self.ws_client.send_rpc("private/get_quotes", &params).await
     }
+    pub async fn get_rfq_limit(
+        &self,
+        params: GetRfqLimitRequest,
+    ) -> Result<RfqLimitResponse, ClientError> {
+        self.ws_client.send_rpc("private/get_rfq_limit", &params).await
+    }
     pub async fn get_rfqs(
         &self,
         params: GetRfqsRequest,
