@@ -3008,6 +3008,64 @@
         }
       }
     },
+    "/private/get_rfq_limit": {
+      "post": {
+        "tags": [
+          "RFQ"
+        ],
+        "summary": "private/get_rfq_limit",
+        "operationId": "private_get_rfq_limit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqLimitResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON-RPC error (see Error Codes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/RPCError"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DeriveWallet": [],
+            "DeriveTimestamp": [],
+            "DeriveSignature": []
+          }
+        ],
+        "description": "Returns the wallet's daily RFQ limit: how many RFQs it can send today, how many it sent, how many remain and when the count resets. All subaccounts of the wallet share the limit. On mainnet, the limit is 20 RFQs per UTC day, and each RFQ of the wallet that fills adds 5 to that day's limit. An RFQ that fills in parts counts once. At the limit, private/send_rfq fails with rate_limit_exceeded (-32000).",
+        "x-rate-limit-class": "non_matching",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetRfqLimitRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/private/get_rfqs": {
       "post": {
         "tags": [
@@ -6507,7 +6565,7 @@
             "DeriveSignature": []
           }
         ],
-        "description": "Reports a bridge into one of the caller's deposit addresses the moment its source transaction is sent, so public/get_pending_deposits shows it as `bridging` at once with the expected amount, before the bridge's own API reports it. Rails: `lifi`, `layerzero` and `ccip`. Takes the rail, the source chain and transaction, the rail's transfer id (Li.Fi: the quote's transactionId, optional; LayerZero: the message guid; CCIP: the messageId), the deposit address, the source and delivered tokens and the expected amount. Idempotent per bridge. Display only: nothing is credited from it, and a registration its rail never confirms expires.",
+        "description": "Reports a bridge into one of the caller's deposit addresses the moment its source transaction is sent, so public/get_pending_deposits shows it as `bridging` at once with the expected amount, before the bridge's own API reports it. Rails: `lifi`, `layerzero` and `ccip`. Takes the rail, the source chain and transaction, the rail's transfer id (Li.Fi: the quote's transactionId, optional; LayerZero: the message guid, optional from Solana; CCIP: the messageId), the deposit address, the source and delivered tokens and the expected amount. A LayerZero bridge from Solana (chain 101, devnet 103) takes the transaction signature and the SPL mint, and is checked against the LayerZero message: it is refused if the message pays another address, and returns backend_unavailable (9002) until LayerZero lists it, usually within 15 seconds of the send, so retry on 9002. Idempotent per bridge. Display only: nothing is credited from it, and a registration its rail never confirms expires.",
         "x-rate-limit-class": "endpoint",
         "requestBody": {
           "required": true,
@@ -12309,6 +12367,18 @@
           }
         }
       },
+      "GetRfqLimitRequest": {
+        "type": "object",
+        "required": [
+          "wallet"
+        ],
+        "properties": {
+          "wallet": {
+            "description": "The session's wallet.",
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      },
       "GetRfqsRequest": {
         "type": "object",
         "required": [
@@ -14816,14 +14886,14 @@
             ]
           },
           "source_address": {
-            "description": "Their wallet on that chain, lower-cased; absent when the rail gave none.",
+            "description": "Their wallet on that chain, lower-cased on EVM; absent when the rail gave none.",
             "type": [
               "string",
               "null"
             ]
           },
           "source_chain_id": {
-            "description": "Chain the user sent from.",
+            "description": "Chain the user sent from; Solana is 101, devnet 103.",
             "type": "integer",
             "format": "uint64",
             "minimum": 0.0
@@ -17426,7 +17496,7 @@
             "type": "string"
           },
           "bridge_token_decimals": {
-            "description": "`bridge_token`'s decimals.",
+            "description": "The decimals `expected_amount` is in.",
             "type": "integer",
             "format": "uint8",
             "minimum": 0.0
@@ -17436,11 +17506,11 @@
             "type": "string"
           },
           "expected_amount": {
-            "description": "What will arrive, in `bridge_token`'s native units, as a decimal string (Li.Fi: `estimate.toAmount`; LayerZero: `amountReceivedLD`; CCIP: the amount sent).",
+            "description": "What will arrive, in units of `bridge_token_decimals`, as a decimal string (Li.Fi: `estimate.toAmount`; LayerZero: `amountReceivedLD`; CCIP: the amount sent).",
             "type": "string"
           },
           "provider_transfer_id": {
-            "description": "The provider's own id for the transfer, kept if the source transaction is sped up or replaced. Li.Fi: the quote's `transactionId`, optional. LayerZero: the message `guid`; CCIP: the `messageId`. Both required.",
+            "description": "The provider's own id for the transfer, kept if the source transaction is sped up or replaced. Li.Fi: the quote's `transactionId`, optional. LayerZero: the message `guid`; CCIP: the `messageId`. Both required, except from Solana.",
             "default": null,
             "type": [
               "string",
@@ -17452,17 +17522,17 @@
             "type": "string"
           },
           "source_chain_id": {
-            "description": "EVM chain the bridge was sent from.",
+            "description": "Chain the bridge was sent from: an EVM chain id or, for `layerzero`, Solana's 101 (devnet 103).",
             "type": "integer",
             "format": "uint64",
             "minimum": 0.0
           },
           "source_token": {
-            "description": "The ERC20 sent on the source chain; the zero address for the chain's gas token.",
+            "description": "The ERC20 sent on the source chain; the zero address for the chain's gas token. On Solana, the base58 mint.",
             "type": "string"
           },
           "source_tx_hash": {
-            "description": "The bridge transaction on that chain.",
+            "description": "The bridge transaction on that chain: its hash or, on Solana, its base58 signature.",
             "type": "string"
           },
           "tool": {
@@ -18428,6 +18498,40 @@
             "description": "Non-negative decimal string of the human value (e.g. `\"1.5\"`), up to 12 fractional digits; a string or JSON number is accepted",
             "type": "string",
             "format": "decimal"
+          }
+        }
+      },
+      "RfqLimitResponse": {
+        "description": "A wallet's daily RFQ limit. All its subaccounts share it.",
+        "type": "object",
+        "required": [
+          "daily_rfq_limit",
+          "reset_timestamp",
+          "rfqs_remaining",
+          "rfqs_sent_today"
+        ],
+        "properties": {
+          "daily_rfq_limit": {
+            "description": "RFQs the wallet can send today. On mainnet: 20, plus 5 for each RFQ of the wallet that fills today. An RFQ that fills in parts counts once.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0.0
+          },
+          "reset_timestamp": {
+            "description": "The next reset, at 00:00 UTC, in milliseconds.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "rfqs_remaining": {
+            "description": "RFQs the wallet can still send today.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0.0
+          },
+          "rfqs_sent_today": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0.0
           }
         }
       },

@@ -278,7 +278,7 @@
     },
     "walletBlockProposals": {
       "address": "/v3/ws",
-      "description": "Channel name: `{wallet}.block_proposals`. Private channel (requires authentication) that streams the block proposals that you made or received as recipient_wallet, where {wallet} is your wallet address in EIP-55 checksummed form. The server does not normalize the case of the channel name, so a subscription with any other casing receives nothing. The maker and the recipient of a proposal receive it when it is sent and when it ends: executed, cancelled, declined or expired. They also receive it with status executing if the outcome of an accept is not known. An accept that fails and leaves the proposal open sends no event. Each event carries the whole proposal, in the private/get_block_proposals shape.",
+      "description": "Channel name: `{wallet}.block_proposals`. Private channel (requires authentication) that streams the block proposals that you made or received as recipient_wallet, where {wallet} is your wallet address in EIP-55 checksummed form. A subscription with any other casing fails with an error that gives the checksummed address. The maker and the recipient of a proposal receive it when it is sent and when it ends: executed, cancelled, declined or expired. They also receive it with status executing if the outcome of an accept is not known. An accept that fails and leaves the proposal open sends no event. Each event carries the whole proposal, in the private/get_block_proposals shape.",
       "messages": {
         "walletBlockProposalsNotification": {
           "$ref": "#/components/messages/walletBlockProposalsNotification"
@@ -298,7 +298,7 @@
     },
     "walletRfqs": {
       "address": "/v3/ws",
-      "description": "Channel name: `{wallet}.rfqs`. Private channel (requires authentication) that streams RFQ (request-for-quote) updates for all subaccounts under a wallet, where {wallet} is your wallet address.",
+      "description": "Channel name: `{wallet}.rfqs`. Private channel (requires authentication) that streams RFQ (request-for-quote) updates for all subaccounts under a wallet, where {wallet} is your wallet address in EIP-55 checksummed form. A subscription with any other casing fails with an error that gives the checksummed address.",
       "messages": {
         "walletRfqsNotification": {
           "$ref": "#/components/messages/walletRfqsNotification"

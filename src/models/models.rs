@@ -3328,6 +3328,17 @@ impl GetReferralPerformanceResult {
         Default::default()
     }
 }
+///`GetRfqLimitRequest`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct GetRfqLimitRequest {
+    ///The session's wallet.
+    pub wallet: Address,
+}
+impl GetRfqLimitRequest {
+    pub fn builder() -> builder::GetRfqLimitRequest {
+        Default::default()
+    }
+}
 ///`GetRfqsRequest`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct GetRfqsRequest {
@@ -5115,10 +5126,10 @@ pub struct PendingDepositBridgeOrigin {
     ///The bridge's delivery transaction on the destination chain. When `refunded`, the refund transaction on the source chain.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub receiving_tx_hash: ::std::option::Option<::std::string::String>,
-    ///Their wallet on that chain, lower-cased; absent when the rail gave none.
+    ///Their wallet on that chain, lower-cased on EVM; absent when the rail gave none.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub source_address: ::std::option::Option<::std::string::String>,
-    ///Chain the user sent from.
+    ///Chain the user sent from; Solana is 101, devnet 103.
     pub source_chain_id: u64,
     ///Their transaction on that chain.
     pub source_tx_hash: ::std::string::String,
@@ -6461,22 +6472,22 @@ impl RegionStatusResponse {
 pub struct RegisterBridgeDepositParams {
     ///The ERC20 the bridge delivers on the destination chain.
     pub bridge_token: ::std::string::String,
-    ///`bridge_token`'s decimals.
+    ///The decimals `expected_amount` is in.
     pub bridge_token_decimals: u8,
     ///One of the wallet's escrows, from `public/register_deposit_address`.
     pub deposit_address: ::std::string::String,
-    ///What will arrive, in `bridge_token`'s native units, as a decimal string (Li.Fi: `estimate.toAmount`; LayerZero: `amountReceivedLD`; CCIP: the amount sent).
+    ///What will arrive, in units of `bridge_token_decimals`, as a decimal string (Li.Fi: `estimate.toAmount`; LayerZero: `amountReceivedLD`; CCIP: the amount sent).
     pub expected_amount: ::std::string::String,
-    ///The provider's own id for the transfer, kept if the source transaction is sped up or replaced. Li.Fi: the quote's `transactionId`, optional. LayerZero: the message `guid`; CCIP: the `messageId`. Both required.
+    ///The provider's own id for the transfer, kept if the source transaction is sped up or replaced. Li.Fi: the quote's `transactionId`, optional. LayerZero: the message `guid`; CCIP: the `messageId`. Both required, except from Solana.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub provider_transfer_id: ::std::option::Option<::std::string::String>,
     ///Bridge protocol: `lifi`, `layerzero` or `ccip`.
     pub rail: ::std::string::String,
-    ///EVM chain the bridge was sent from.
+    ///Chain the bridge was sent from: an EVM chain id or, for `layerzero`, Solana's 101 (devnet 103).
     pub source_chain_id: u64,
-    ///The ERC20 sent on the source chain; the zero address for the chain's gas token.
+    ///The ERC20 sent on the source chain; the zero address for the chain's gas token. On Solana, the base58 mint.
     pub source_token: ::std::string::String,
-    ///The bridge transaction on that chain.
+    ///The bridge transaction on that chain: its hash or, on Solana, its base58 signature.
     pub source_tx_hash: ::std::string::String,
     ///The route the provider chose (Li.Fi: the quote's `tool`). Internal only.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -7022,6 +7033,22 @@ pub struct RfqLegResponse {
 }
 impl RfqLegResponse {
     pub fn builder() -> builder::RfqLegResponse {
+        Default::default()
+    }
+}
+///A wallet's daily RFQ limit. All its subaccounts share it.
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RfqLimitResponse {
+    ///RFQs the wallet can send today. On mainnet: 20, plus 5 for each RFQ of the wallet that fills today. An RFQ that fills in parts counts once.
+    pub daily_rfq_limit: u64,
+    ///The next reset, at 00:00 UTC, in milliseconds.
+    pub reset_timestamp: i64,
+    ///RFQs the wallet can still send today.
+    pub rfqs_remaining: u64,
+    pub rfqs_sent_today: u64,
+}
+impl RfqLimitResponse {
+    pub fn builder() -> builder::RfqLimitResponse {
         Default::default()
     }
 }
@@ -22049,6 +22076,42 @@ pub mod builder {
                 total_notional_volume: Ok(value.total_notional_volume),
                 total_referred_fees: Ok(value.total_referred_fees),
             }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct GetRfqLimitRequest {
+        wallet: ::std::result::Result<super::Address, ::std::string::String>,
+    }
+    impl ::std::default::Default for GetRfqLimitRequest {
+        fn default() -> Self {
+            Self {
+                wallet: Err("no value supplied for wallet".to_string()),
+            }
+        }
+    }
+    impl GetRfqLimitRequest {
+        pub fn wallet<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<super::Address>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.wallet = value
+                .try_into()
+                .map_err(|e| format!("error converting supplied value for wallet: {e}"));
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<GetRfqLimitRequest> for super::GetRfqLimitRequest {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: GetRfqLimitRequest,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self { wallet: value.wallet? })
+        }
+    }
+    impl ::std::convert::From<super::GetRfqLimitRequest> for GetRfqLimitRequest {
+        fn from(value: super::GetRfqLimitRequest) -> Self {
+            Self { wallet: Ok(value.wallet) }
         }
     }
     #[derive(Clone, Debug)]
@@ -42552,6 +42615,100 @@ pub mod builder {
                 asset_address: Ok(value.asset_address),
                 asset_sub_id: Ok(value.asset_sub_id),
                 price: Ok(value.price),
+            }
+        }
+    }
+    #[derive(Clone, Debug)]
+    pub struct RfqLimitResponse {
+        daily_rfq_limit: ::std::result::Result<u64, ::std::string::String>,
+        reset_timestamp: ::std::result::Result<i64, ::std::string::String>,
+        rfqs_remaining: ::std::result::Result<u64, ::std::string::String>,
+        rfqs_sent_today: ::std::result::Result<u64, ::std::string::String>,
+    }
+    impl ::std::default::Default for RfqLimitResponse {
+        fn default() -> Self {
+            Self {
+                daily_rfq_limit: Err(
+                    "no value supplied for daily_rfq_limit".to_string(),
+                ),
+                reset_timestamp: Err(
+                    "no value supplied for reset_timestamp".to_string(),
+                ),
+                rfqs_remaining: Err("no value supplied for rfqs_remaining".to_string()),
+                rfqs_sent_today: Err("no value supplied for rfqs_sent_today".to_string()),
+            }
+        }
+    }
+    impl RfqLimitResponse {
+        pub fn daily_rfq_limit<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.daily_rfq_limit = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for daily_rfq_limit: {e}")
+                });
+            self
+        }
+        pub fn reset_timestamp<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<i64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.reset_timestamp = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for reset_timestamp: {e}")
+                });
+            self
+        }
+        pub fn rfqs_remaining<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.rfqs_remaining = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for rfqs_remaining: {e}")
+                });
+            self
+        }
+        pub fn rfqs_sent_today<T>(mut self, value: T) -> Self
+        where
+            T: ::std::convert::TryInto<u64>,
+            T::Error: ::std::fmt::Display,
+        {
+            self.rfqs_sent_today = value
+                .try_into()
+                .map_err(|e| {
+                    format!("error converting supplied value for rfqs_sent_today: {e}")
+                });
+            self
+        }
+    }
+    impl ::std::convert::TryFrom<RfqLimitResponse> for super::RfqLimitResponse {
+        type Error = super::error::ConversionError;
+        fn try_from(
+            value: RfqLimitResponse,
+        ) -> ::std::result::Result<Self, super::error::ConversionError> {
+            Ok(Self {
+                daily_rfq_limit: value.daily_rfq_limit?,
+                reset_timestamp: value.reset_timestamp?,
+                rfqs_remaining: value.rfqs_remaining?,
+                rfqs_sent_today: value.rfqs_sent_today?,
+            })
+        }
+    }
+    impl ::std::convert::From<super::RfqLimitResponse> for RfqLimitResponse {
+        fn from(value: super::RfqLimitResponse) -> Self {
+            Self {
+                daily_rfq_limit: Ok(value.daily_rfq_limit),
+                reset_timestamp: Ok(value.reset_timestamp),
+                rfqs_remaining: Ok(value.rfqs_remaining),
+                rfqs_sent_today: Ok(value.rfqs_sent_today),
             }
         }
     }

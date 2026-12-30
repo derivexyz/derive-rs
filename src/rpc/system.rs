@@ -10,8 +10,7 @@ impl<'a> SystemNamespace<'a> {
         &self,
         params: DecodeActionRequest,
     ) -> Result<DecodeActionResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/decode_action", params_json).await
+        self.ws_client.send_rpc("public/decode_action", &params).await
     }
     pub async fn get_rate_limits(&self) -> Result<RateLimitResult, ClientError> {
         self.ws_client.send_rpc("public/getRateLimits", serde_json::json!({})).await
@@ -20,8 +19,7 @@ impl<'a> SystemNamespace<'a> {
         &self,
         params: GetLiveIncidentsParams,
     ) -> Result<GetLiveIncidentsResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_live_incidents", params_json).await
+        self.ws_client.send_rpc("public/get_live_incidents", &params).await
     }
     pub async fn get_region_status(&self) -> Result<RegionStatusResponse, ClientError> {
         self.ws_client.send_rpc("public/get_region_status", serde_json::json!({})).await
@@ -33,7 +31,6 @@ impl<'a> SystemNamespace<'a> {
         &self,
         params: GetTransactionParams,
     ) -> Result<GetTransactionResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_transaction", params_json).await
+        self.ws_client.send_rpc("public/get_transaction", &params).await
     }
 }

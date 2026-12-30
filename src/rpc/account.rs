@@ -10,7 +10,6 @@ impl<'a> AccountNamespace<'a> {
         &self,
         params: GetAccountRequest,
     ) -> Result<PrivateGetAccountResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/get_account", params_json).await
+        self.ws_client.send_rpc("private/get_account", &params).await
     }
 }

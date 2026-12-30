@@ -10,15 +10,13 @@ impl<'a> LiquidationsNamespace<'a> {
         &self,
         params: PrivateLiquidateRequest,
     ) -> Result<PrivateLiquidateResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("private/liquidate", params_json).await
+        self.ws_client.send_rpc("private/liquidate", &params).await
     }
     pub async fn get_liquidation_history(
         &self,
         params: GetLiquidationHistoryRequest,
     ) -> Result<LiquidationHistoryResult, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/get_liquidation_history", params_json).await
+        self.ws_client.send_rpc("public/get_liquidation_history", &params).await
     }
     pub async fn get_live_auctions(
         &self,
@@ -29,7 +27,6 @@ impl<'a> LiquidationsNamespace<'a> {
         &self,
         params: MarginWatchRequest,
     ) -> Result<PublicMarginWatchResponse, ClientError> {
-        let params_json = serde_json::to_value(&params)?;
-        self.ws_client.send_rpc("public/margin_watch", params_json).await
+        self.ws_client.send_rpc("public/margin_watch", &params).await
     }
 }

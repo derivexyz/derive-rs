@@ -1,6 +1,6 @@
 [package]
 name = "derive-rs"
-version = "0.1.24"
+version = "0.1.25"
 edition = "2024"
 license = "MIT"
 homepage = "https://github.com/derivexyz/derive-rs"
@@ -42,6 +42,8 @@ syn = "3.0.10"
 typify = "0.8.0"
 
 [dev-dependencies]
+base64 = "0.23.1"
 regex = "1.13.2"
 serial_test = "4.0.1"
+sha1 = "0.11.0"
 tracing-subscriber = "0.3.23"

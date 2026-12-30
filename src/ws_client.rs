@@ -12,7 +12,7 @@ use anyhow::anyhow;
 use bytes::Bytes;
 use dashmap::DashMap;
 use futures_util::{SinkExt, StreamExt};
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 use tokio::{
     sync::{Mutex, mpsc, oneshot, watch},
     task::JoinHandle,
@@ -21,7 +21,6 @@ use tokio::{
 use tracing::{debug, error, info, warn};
 use yawc::{Frame, OpCode};
 
-use crate::utils::single_spot_per_currency;
 use crate::{
     models::{
         AssetType, GetAllInstrumentsRequest, Instrument, RiskUniverse,
@@ -41,6 +40,7 @@ use crate::{
         SubscriptionRoute, WsStream,
     },
 };
+use crate::{types::RpcRequest, utils::single_spot_per_currency};
 
 const PING_INTERVAL: Duration = Duration::from_secs(5);
 const READ_TIMEOUT: Duration = Duration::from_secs(7);
@@ -240,27 +240,18 @@ impl WsClient {
         Ok(client)
     }
 
-    pub async fn send_rpc<T>(
-        &self,
-        method: &str,
-        params: serde_json::Value,
-    ) -> Result<T, ClientError>
+    /// Sends `method` with `params` and waits for its answer. `params` is serialized straight
+    /// into the request's text: a typed request goes in as it is (`&params`), a
+    /// `serde_json::Value` as before.
+    pub async fn send_rpc<T>(&self, method: &str, params: impl Serialize) -> Result<T, ClientError>
     where
         T: serde::de::DeserializeOwned + std::fmt::Debug,
     {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let text = RpcRequest::new(id, method, &params).request_text()?;
 
         let (tx, rx) = oneshot::channel::<Bytes>();
         self.pending_requests.insert(id, tx);
-
-        let request = serde_json::json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "method": method,
-            "params": params
-        });
-
-        let text = request.to_string();
 
         if let Err(e) = self.write_tx.send(InternalCommand::Send(Frame::text(text))) {
             error!("Failed to send RPC request: {e:?}");
@@ -611,6 +602,16 @@ impl ConnectionAnnouncer {
     }
 }
 
+/// Opens the socket with Nagle's algorithm off (`TCP_NODELAY`); every other option is yawc's
+/// default. Each request is one small frame, and with Nagle on the kernel holds a small write
+/// back while an earlier one on the same socket is still unacknowledged: a request sent right
+/// after another waits for the first one's ACK, which the venue may delay, before it leaves.
+async fn open_socket(url: &str) -> yawc::Result<WsStream> {
+    yawc::WebSocket::connect(url.parse().unwrap())
+        .with_options(yawc::Options::default().with_no_delay())
+        .await
+}
+
 async fn connection_supervisor(
     url: String,
     mut cmd_rx: mpsc::UnboundedReceiver<InternalCommand>,
@@ -630,7 +631,7 @@ async fn connection_supervisor(
             break;
         }
 
-        match yawc::WebSocket::connect(url.parse().unwrap()).await {
+        match open_socket(&url).await {
             Ok(ws_stream) => {
                 announce.connected();
                 attempts = 1;
